@@ -45,7 +45,7 @@ export function AddItemBar({
   const updateTrip = useTripsStore((st) => st.updateTrip);
 
   // Add-item local state (input text + selected category).
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [draftName, setDraftName] = useState('');
   const [draftCategory, setDraftCategory] = useState<Category>('Misc');
   // True once the user has manually picked a category for THIS draft —

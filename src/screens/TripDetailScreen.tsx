@@ -41,6 +41,13 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Plus, ChevronLeft, ChevronRight, Share2 } from 'lucide-react-native';
 import { NestedReorderableList, ScrollViewContainer } from 'react-native-reorderable-list';
+
+// react-native-reorderable-list 0.18 still declares ScrollViewContainer's ref
+// as RefAttributes<ScrollView>. Under React Native 0.87+'s strict types that
+// names the ScrollView component, not its instance, so no real ref fits it.
+// At runtime the container forwards the actual ScrollView instance (scrollTo
+// works), so this bridges the library's stale declaration and nothing else.
+type ScrollContainerRef = React.ComponentProps<typeof ScrollViewContainer>['ref'];
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   TRIP_TYPES,
@@ -217,7 +224,7 @@ export default function TripDetailScreen({ route, navigation }: Props) {
         )}
 
         <ScrollViewContainer
-          ref={scrollRef}
+          ref={scrollRef as unknown as ScrollContainerRef}
           style={s.scroll}
           contentContainerStyle={s.scrollContent}
           keyboardShouldPersistTaps="handled"

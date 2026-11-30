@@ -31,7 +31,7 @@ export interface ItemRowProps {
   onStartEdit: () => void;
   onChangeEditingName: (text: string) => void;
   onFinishEdit: () => void;
-  onEditFocus: (node: TextInput | null) => void;
+  onEditFocus: (node: React.ComponentRef<typeof TextInput> | null) => void;
   c: Colors;
   s: TripDetailStyles;
 }
@@ -68,7 +68,7 @@ export function ItemRow({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEditing]);
 
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   useEffect(() => {
     if (!isEditing) return;
     // Wait a beat so the row is laid out and the keyboard is animating in,

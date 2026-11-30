@@ -5,7 +5,7 @@
  * decomposition).
  */
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef, useState, type ComponentRef } from 'react';
 import type { ScrollView, TextInput, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import type { ReorderableListReorderEvent } from 'react-native-reorderable-list';
@@ -47,9 +47,9 @@ export function useTripDetailHandlers(
   // its content; when a row starts editing it measures its own offset within
   // that content and we scroll it comfortably below the header (well clear of
   // the keyboard, which always covers the bottom).
-  const scrollRef = useRef<ScrollView>(null);
-  const contentRef = useRef<View>(null);
-  const scrollEditingIntoView = useCallback((node: TextInput | null) => {
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const contentRef = useRef<ComponentRef<typeof View>>(null);
+  const scrollEditingIntoView = useCallback((node: ComponentRef<typeof TextInput> | null) => {
     const content = contentRef.current;
     const sv = scrollRef.current;
     if (!node || !content || !sv) return;

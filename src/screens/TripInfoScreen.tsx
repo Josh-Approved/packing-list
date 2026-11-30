@@ -152,7 +152,7 @@ export default function TripInfoScreen({ route, navigation }: Props) {
 
   // Create mode opens straight into naming the trip: focus the name field once
   // the push animation settles (autoFocus is unreliable under native-stack).
-  const nameInputRef = useRef<TextInput>(null);
+  const nameInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   useEffect(() => {
     if (isEdit) return;
     const unsub = navigation.addListener('transitionEnd', (e) => {
