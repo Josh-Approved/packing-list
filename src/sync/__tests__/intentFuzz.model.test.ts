@@ -49,7 +49,7 @@ jest.mock('../../qa/fixtures', () => ({ qaTrips: () => [] }));
 
 import fc from 'fast-check';
 import { runIntentFuzz } from '../../../qa/intent-fuzz/harness';
-import { replayCommandRegressions } from '../../../qa/intent-fuzz/replayCommands';
+import { replayRegressions } from '../../../qa/intent-fuzz/replay';
 import {
   PACKING_MODEL,
   buildPackingProperty,
@@ -569,4 +569,4 @@ const MODELS = {
   },
 };
 
-replayCommandRegressions({ models: MODELS });
+replayRegressions({ models: MODELS });

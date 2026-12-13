@@ -516,7 +516,7 @@ export function packingSetup(): { model: Model; real: Real } {
 
 /** Shared by the live fuzzer and the regression replayer (same property).
  *  `replayPath` is fast-check's commands-level replay token; a crystallized
- *  fixture cannot be walked without it (see `qa/intent-fuzz/replayCommands.ts`),
+ *  fixture cannot be walked without it (see the REPLAY PATH note in `qa/intent-fuzz/replay.ts`),
  *  and the live fuzzer simply passes nothing. */
 export function buildPackingProperty(replayPath?: string): fc.IPropertyWithHooks<unknown> {
   return fc.property(
