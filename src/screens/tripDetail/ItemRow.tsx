@@ -8,7 +8,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, Pressable, TextInput } from 'react-native';
+import { View, Text, Pressable, TextInput, useWindowDimensions } from 'react-native';
 import { Check, GripVertical } from 'lucide-react-native';
 import { useReorderableDrag } from 'react-native-reorderable-list';
 import { SHARED_ASSIGNEE, type TripItem } from '../../data/trip';
@@ -17,6 +17,11 @@ import type { Colors } from '../../theme';
 import { Stepper } from '../../components/Stepper';
 import { Pill } from '../../components/Pill';
 import type { TripDetailStyles } from './styles';
+
+/** OS font scale at which the row stacks (name line, then controls line).
+ *  Matches the device net's large-text cell (qa/devices.json fontScale 1.3),
+ *  the scale at which the single-line row was seen breaking names mid-word. */
+export const LARGE_TEXT_FONT_SCALE = 1.3;
 
 export interface ItemRowProps {
   item: TripItem;
@@ -77,8 +82,11 @@ export function ItemRow({
     return () => clearTimeout(id);
   }, [isEditing, onEditFocus]);
 
-  return (
-    <View style={s.itemRow}>
+  const { fontScale } = useWindowDimensions();
+  const largeText = fontScale >= LARGE_TEXT_FONT_SCALE;
+
+  const lead = (
+    <>
       {/* Drag handle — long-press to start drag. Subtle styling so it doesn't
           compete with the +/- and packed checkbox affordances. */}
       <Pressable
@@ -142,7 +150,11 @@ export function ItemRow({
           </Pressable>
         )}
       </View>
+    </>
+  );
 
+  const controls = (
+    <>
       <Stepper
         value={item.quantity}
         onChange={onQuantityChange}
@@ -160,6 +172,27 @@ export function ItemRow({
           accessibilityHint={tr('detail.assigneeHint')}
         />
       )}
+    </>
+  );
+
+  // Large text: the stepper and pill grow with the font and would squeeze the
+  // name to a few characters (mid-word breaks + truncation on Android), so the
+  // name takes its own line and the controls wrap onto a second line beneath.
+  if (largeText) {
+    return (
+      <View style={[s.itemRow, s.itemRowStacked]}>
+        <View style={s.itemRowLine}>{lead}</View>
+        <View testID="item-row-controls" style={s.itemRowControls}>
+          {controls}
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <View style={s.itemRow}>
+      {lead}
+      {controls}
     </View>
   );
 }

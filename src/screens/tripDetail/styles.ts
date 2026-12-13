@@ -167,6 +167,18 @@ export function makeStyles(c: Colors) {
       backgroundColor: c.accent,
       borderColor: c.accent,
     },
+    // Large text (ItemRow LARGE_TEXT_FONT_SCALE): the row stacks so the name
+    // owns the full first line and the stepper + assignee wrap beneath it,
+    // indented to line up with the name (handle + checkbox + gaps).
+    itemRowStacked: { flexDirection: 'column', alignItems: 'stretch', gap: space.s2 },
+    itemRowLine: { flexDirection: 'row', alignItems: 'center', gap: space.s3 },
+    itemRowControls: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: space.s3,
+      paddingLeft: 24 - space.s2 + space.s3 + 24 + space.s3,
+    },
     itemNameWrap: { flex: 1, minWidth: 0 },
     itemName: {
       fontFamily: typography.body,
