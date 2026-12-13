@@ -167,7 +167,7 @@
     {
       "id": "components/ReviewModal#common.notnow",
       "label": "common.notNow",
-      "where": "src/components/ReviewModal.tsx:162",
+      "where": "src/components/ReviewModal.tsx:226",
       "proof": {
         "kind": "none"
       },
@@ -212,7 +212,7 @@
     {
       "id": "components/TipJarSheet#common.done",
       "label": "common.done",
-      "where": "src/components/TipJarSheet.tsx:112",
+      "where": "src/components/TipJarSheet.tsx:124",
       "proof": {
         "kind": "none"
       },
@@ -221,7 +221,7 @@
     {
       "id": "components/TipJarSheet#pressable-ontip",
       "label": "Pressable (dynamic label)",
-      "where": "src/components/TipJarSheet.tsx:146",
+      "where": "src/components/TipJarSheet.tsx:158",
       "proof": {
         "kind": "none"
       },
@@ -230,7 +230,7 @@
     {
       "id": "components/TipJarSheet#common.maybelater",
       "label": "common.maybeLater",
-      "where": "src/components/TipJarSheet.tsx:178",
+      "where": "src/components/TipJarSheet.tsx:190",
       "proof": {
         "kind": "none"
       },
@@ -312,7 +312,7 @@
     {
       "id": "components/Dialogs#common.cancel-2",
       "label": "common.cancel",
-      "where": "src/components/Dialogs.tsx:163",
+      "where": "src/components/Dialogs.tsx:189",
       "proof": {
         "kind": "none"
       },
@@ -339,7 +339,7 @@
     {
       "id": "components/Dialogs#common.cancel-3",
       "label": "common.cancel",
-      "where": "src/components/Dialogs.tsx:189",
+      "where": "src/components/Dialogs.tsx:258",
       "proof": {
         "kind": "none"
       },
@@ -355,36 +355,18 @@
       "note": "Pressable · onPress · dynamic/child-text label"
     },
     {
-      "id": "components/Dialogs#common.cancel-4",
-      "label": "common.cancel",
-      "where": "src/components/Dialogs.tsx:250",
-      "proof": {
-        "kind": "none"
-      },
-      "note": "Pressable · onPress"
-    },
-    {
       "id": "components/Dialogs#pressable-e.stoppropagation-3",
       "label": "Pressable (dynamic label)",
-      "where": "src/components/Dialogs.tsx:256",
+      "where": "src/components/Dialogs.tsx:252",
       "proof": {
         "kind": "none"
       },
       "note": "Pressable · onPress · dynamic/child-text label"
     },
     {
-      "id": "components/Dialogs#common.cancel-5",
-      "label": "common.cancel",
-      "where": "src/components/Dialogs.tsx:262",
-      "proof": {
-        "kind": "none"
-      },
-      "note": "Pressable · onPress"
-    },
-    {
       "id": "components/Dialogs#pressable-confirm",
       "label": "Pressable (dynamic label)",
-      "where": "src/components/Dialogs.tsx:270",
+      "where": "src/components/Dialogs.tsx:266",
       "proof": {
         "kind": "none"
       },
@@ -508,7 +490,7 @@
     {
       "id": "screens/tripDetail/ItemRow#pressable-drag",
       "label": "Pressable (dynamic label)",
-      "where": "src/screens/tripDetail/ItemRow.tsx:84",
+      "where": "src/screens/tripDetail/ItemRow.tsx:92",
       "proof": {
         "kind": "none"
       },
@@ -527,7 +509,7 @@
     {
       "id": "screens/tripDetail/ItemRow#textinput-onfinishedit",
       "label": "TextInput (dynamic label)",
-      "where": "src/screens/tripDetail/ItemRow.tsx:112",
+      "where": "src/screens/tripDetail/ItemRow.tsx:120",
       "proof": {
         "kind": "none"
       },
@@ -573,7 +555,7 @@
     {
       "id": "screens/TripDetailScreen#pressable-handleback",
       "label": "Pressable (dynamic label)",
-      "where": "src/screens/TripDetailScreen.tsx:127",
+      "where": "src/screens/TripDetailScreen.tsx:134",
       "proof": {
         "kind": "none"
       },
@@ -658,7 +640,7 @@
     {
       "id": "components/ReviewModal#about.review",
       "label": "about.review",
-      "where": "src/components/ReviewModal.tsx:150",
+      "where": "src/components/ReviewModal.tsx:214",
       "proof": {
         "kind": "none"
       },
@@ -685,7 +667,7 @@
     {
       "id": "screens/TripDetailScreen#pressable-handleback-2",
       "label": "Pressable (dynamic label)",
-      "where": "src/screens/TripDetailScreen.tsx:194",
+      "where": "src/screens/TripDetailScreen.tsx:201",
       "proof": {
         "kind": "none"
       },
@@ -694,7 +676,7 @@
     {
       "id": "screens/TripDetailScreen#pressable-navigation.navigate",
       "label": "Pressable (dynamic label)",
-      "where": "src/screens/TripDetailScreen.tsx:203",
+      "where": "src/screens/TripDetailScreen.tsx:210",
       "proof": {
         "kind": "none"
       },
@@ -703,7 +685,7 @@
     {
       "id": "screens/TripDetailScreen#pressable-handleopentripinfo",
       "label": "Pressable (dynamic label)",
-      "where": "src/screens/TripDetailScreen.tsx:229",
+      "where": "src/screens/TripDetailScreen.tsx:236",
       "proof": {
         "kind": "none"
       },
@@ -712,7 +694,7 @@
     {
       "id": "screens/TripDetailScreen#pressable-handleaddpacker",
       "label": "Pressable (dynamic label)",
-      "where": "src/screens/TripDetailScreen.tsx:268",
+      "where": "src/screens/TripDetailScreen.tsx:275",
       "proof": {
         "kind": "none"
       },
@@ -775,7 +757,7 @@
     {
       "id": "screens/tripDetail/ItemRow#pressable-onpackedtoggle",
       "label": "Pressable (dynamic label)",
-      "where": "src/screens/tripDetail/ItemRow.tsx:95",
+      "where": "src/screens/tripDetail/ItemRow.tsx:103",
       "proof": {
         "kind": "none"
       },
@@ -784,11 +766,29 @@
     {
       "id": "screens/tripDetail/ItemRow#pressable-onstartedit",
       "label": "Pressable (dynamic label)",
-      "where": "src/screens/tripDetail/ItemRow.tsx:131",
+      "where": "src/screens/tripDetail/ItemRow.tsx:139",
       "proof": {
         "kind": "none"
       },
       "note": "Pressable · onPress · dynamic/child-text label"
+    },
+    {
+      "id": "components/Dialogs#dialog-scrim",
+      "label": "dialog-scrim",
+      "where": "src/components/Dialogs.tsx:168",
+      "proof": {
+        "kind": "none"
+      },
+      "note": "Pressable · onPress"
+    },
+    {
+      "id": "components/Dialogs#dialog-scrim-2",
+      "label": "dialog-scrim",
+      "where": "src/components/Dialogs.tsx:251",
+      "proof": {
+        "kind": "none"
+      },
+      "note": "Pressable · onPress"
     }
   ]
 }
