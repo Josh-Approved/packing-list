@@ -192,6 +192,7 @@ export function makeStyles(c: Colors) {
     itemNameEditing: {
       fontFamily: typography.body,
       ...ty.base,
+      lineHeight: undefined, // the font's own leading; a set one sinks the text
       color: c.fg,
       paddingVertical: 0,
       borderBottomWidth: 1,

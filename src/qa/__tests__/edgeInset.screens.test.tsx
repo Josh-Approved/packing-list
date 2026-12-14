@@ -132,7 +132,9 @@ jest.mock('react-native-reorderable-list', () => {
   };
 });
 
-import { auditScreen } from '../edgeInsetAudit';
+import { StyleSheet } from 'react-native';
+import { screen } from '@testing-library/react-native';
+import { auditScreen as auditInsets } from '../edgeInsetAudit';
 import { qaTrips } from '../fixtures';
 import TripsHomeScreen from '../../screens/TripsHomeScreen';
 import TripDetailScreen from '../../screens/TripDetailScreen';
@@ -154,6 +156,33 @@ import { useTripsStore } from '../../store/trips';
 import { useSettingsStore } from '../../store/settings';
 import { useSyncStatusStore } from '../../sync/status';
 import { useTheme } from '../../theme';
+
+/**
+ * One-line fields that set a lineHeight. iOS puts the glyphs at the bottom of
+ * that line box, so typed text sinks in its field, and at large text sizes it
+ * drops out of the middle entirely (found 2026-12-12 in the store screenshots).
+ * Left unset, the font's own leading centers it at every size.
+ */
+function sunkenFields(): string[] {
+  const out: string[] = [];
+  const walk = (n: unknown) => {
+    if (Array.isArray(n)) return n.forEach(walk);
+    if (!n || typeof n !== 'object') return;
+    const node = n as { type?: string; props?: Record<string, unknown>; children?: unknown };
+    if (node.type === 'TextInput' && !node.props?.multiline) {
+      const style = StyleSheet.flatten(node.props?.style as object) as { lineHeight?: number } | undefined;
+      if (style?.lineHeight != null) out.push(String(node.props?.accessibilityLabel ?? node.props?.placeholder));
+    }
+    walk(node.children);
+  };
+  walk(screen.toJSON());
+  return out;
+}
+const auditScreen: typeof auditInsets = async (ui, opts) => {
+  const findings = await auditInsets(ui, opts);
+  expect(sunkenFields()).toEqual([]);
+  return findings;
+};
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const navigation = {
