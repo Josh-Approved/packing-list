@@ -20,6 +20,7 @@ When you share a trip with someone, the two phones keep each other up to date by
 - **In your own iCloud or Android backup, if you have it on.** Like any app, this app's data is included in the device backup your platform makes for you. That backup is yours, on your own account, which you control. We don't operate it and can't see it.
 - **To someone you share a trip with.** Only trips you explicitly share, as described above.
 - **In a file you export yourself.** If you tap Export, the app hands a single file to the system share sheet and you choose where it goes. Nothing leaves the app until you pick a destination.
+- **A label on the links in More from Josh Approved.** Those links pass through joshapproved.com on the way to the App Store or Google Play, and they carry this app's name so the stores can count, in total, how many installs our apps send each other. The label names this app, never you, and the app records nothing about the tap.
 
 ## What's collected
 
