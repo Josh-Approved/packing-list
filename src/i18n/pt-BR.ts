@@ -98,7 +98,7 @@ const pt_BR = {
     itemRenameA11y: '{name}, toque para renomear',
     quantityOf: 'Quantidade de {name}',
     assigneeHint: 'Toque para mudar quem arruma este item.',
-    sync: { connected: 'Conectado', offline: 'Sem conexão', syncing: 'Sincronizando…', trouble: 'Sem sincronizar', hint: 'Sincronização da viagem compartilhada. Toque para sincronizar agora.' },
+    sync: { connected: 'Conectado', offline: 'Sem conexão', syncing: 'Sincronizando…', trouble: 'Sem sincronizar', hint: 'Sincronização da viagem compartilhada. Toque para sincronizar agora.', partnerNever: 'Nada do outro telefone ainda', partnerSeen: 'Outro telefone visto {when}', justNow: 'agora mesmo', minutesAgo: 'há {n} min', hoursAgo: 'há {n} h', dayAgo: 'há 1 dia', daysAgo: 'há {n} dias' },
   },
   gender: {
     female: 'Feminino',

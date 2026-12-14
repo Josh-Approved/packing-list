@@ -11,12 +11,21 @@
  * user ("pair once, synced forever"). Devices have different local trip ids;
  * the shared secret — not the id — is the join key.
  *
- * COLD-START BACKFILL. Relays are ephemeral couriers — they don't store, so a
- * device that just opened (or just reconnected, or just joined a link) hears
- * nothing until the OTHER side happens to edit. Fixed with a tiny "hello"
- * handshake: on each (re)connect a device announces itself; any peer that hears
- * a hello force-republishes its current full state, so the newcomer converges
- * within seconds. Hello carries no trip data; old app versions ignore it.
+ * STORE-AND-FORWARD (ported from defect grocery-list-20261018-1). State is
+ * DEPOSITED in the drop box as a replaceable event (transport.publishStored:
+ * one slot per device per channel, relays keep the latest copy), so a phone
+ * that opens hours or days later receives what its partner left without the
+ * partner being online. Before this, state rode an ephemeral event and a shared
+ * trip only synced while BOTH apps were open at the same moment. There is one
+ * slot: `trip` (this trip's full state). Only the hello stays live-only — it
+ * means "I am here now" and must never occupy a slot.
+ *
+ * COLD-START, BOTH ONLINE. The deposit covers the partner-is-closed case; the
+ * "hello" handshake still covers the partner-is-open-right-now case: on each
+ * (re)connect a device announces itself; any peer that hears a hello
+ * force-republishes its current full state, so the newcomer converges within
+ * seconds instead of waiting for an edit. Hello carries no trip data; old app
+ * versions ignore it.
  *
  * Merge correctness across skewed device clocks is handled by the logical clock
  * (see ./clock.ts); `mergeRemoteTrip` folds the peer's timestamps in before
@@ -27,7 +36,7 @@
 
 import { useTripsStore } from '../store/trips';
 import type { Trip } from '../data/trip';
-import { channelId, seal, open } from './crypto';
+import { authorSeed, channelId, seal, open } from './crypto';
 import { logEvent, logWarn } from '../feedback/log';
 import { DropBoxTransport } from './transport';
 import {
@@ -51,16 +60,21 @@ const HELLO_DEBOUNCE_MS = 3000;
  *  torn down entirely inside this module, so the wiring is otherwise unreachable. */
 export interface EngineTransport {
   start(): void;
+  /** Live only (forwarded to peers listening now, stored nowhere). */
   publish(ciphertext: string): void;
+  /** Deposited: the drop box keeps this device's latest copy of `slot` for
+   *  anyone who connects later — and fans it out live too. */
+  publishStored(ciphertext: string, slot: string): void;
   close(): void;
 }
 
 type TransportFactory = (
   channel: string,
-  onMessage: (ciphertext: string) => void,
+  onMessage: (ciphertext: string, at?: number) => void,
   onReconnect: () => void,
   onStatus: (openRelays: number) => void,
-  onPublishResult?: (delivered: boolean, reason: string) => void
+  onPublishResult?: (delivered: boolean, reason: string) => void,
+  seed?: Uint8Array
 ) => EngineTransport;
 
 let makeTransport: TransportFactory = (
@@ -68,9 +82,10 @@ let makeTransport: TransportFactory = (
   onMessage,
   onReconnect,
   onStatus,
-  onPublishResult
+  onPublishResult,
+  seed
 ) =>
-  new DropBoxTransport(channel, onMessage, onReconnect, onStatus, onPublishResult);
+  new DropBoxTransport(channel, onMessage, onReconnect, onStatus, onPublishResult, seed);
 
 /** TEST-ONLY seam: swap the transport factory (e.g. for a recording fake) and
  *  get back a restore fn. Production never calls this. */
@@ -105,12 +120,15 @@ function chTag(secret: string): string {
   return channelId(secret).slice(0, 8);
 }
 
-function ensureChannel(secret: string): Channel {
+/** @param deviceSalt this device's own local id for the trip — devices never
+ *  share one, so it makes the relay signing key (and so the stored slot) per
+ *  device without persisting anything new. */
+function ensureChannel(secret: string, deviceSalt: string): Channel {
   let ch = channels.get(secret);
   if (ch) return ch;
   const transport = makeTransport(
     channelId(secret),
-    (ct) => receive(secret, ct),
+    (ct, at) => receive(secret, ct, at),
     () => onReconnect(secret),
     (openRelays) => {
       logEvent('sync', openRelays > 0 ? 'connected' : 'offline', {
@@ -130,7 +148,8 @@ function ensureChannel(secret: string): Channel {
         logWarn('sync', 'publish was not delivered', { ch: chTag(secret), delivered: false });
       }
       markDelivered(secret, delivered);
-    }
+    },
+    authorSeed(secret, deviceSalt)
   );
   ch = { transport, lastSent: '', timer: null, lastHelloAt: 0 };
   channels.set(secret, ch);
@@ -139,8 +158,11 @@ function ensureChannel(secret: string): Channel {
 }
 
 /** Handle one decrypted peer message: a hello (→ re-publish our state) or a
- *  state copy (→ merge it). */
-function receive(secret: string, ct: string): void {
+ *  state copy (→ merge it). `at` is when the peer published it — for a slot
+ *  replayed from the drop box that can be days ago, and that is what "last
+ *  heard from the other phone" must say. */
+function receive(secret: string, ct: string, at?: number): void {
+  const heardAt = at ?? Date.now();
   const json = open(secret, ct);
   if (!json) {
     // Undecryptable on a channel we hold the key for: a partner on a different
@@ -171,7 +193,7 @@ function receive(secret: string, ct: string): void {
       items: Array.isArray(remote.items) ? remote.items.length : 0,
     });
     useTripsStore.getState().mergeRemoteTrip(remote);
-    markReceived(secret, Date.now());
+    markReceived(secret, heardAt);
   }
 }
 
@@ -194,9 +216,10 @@ function sendHello(secret: string): void {
   ch.transport.publish(seal(secret, HELLO));
 }
 
-/** Publish our current full state immediately, bypassing the change-dedupe —
+/** Deposit our current full state immediately, bypassing the change-dedupe —
  *  used to answer a peer's hello (its copy may be empty/stale even though ours
- *  hasn't changed since we last sent). */
+ *  hasn't changed since we last sent) and on every (re)connect, so the drop
+ *  box always holds this device's latest copy. */
 function forcePublish(secret: string): void {
   const ch = channels.get(secret);
   if (!ch) return;
@@ -211,18 +234,18 @@ function forcePublish(secret: string): void {
   }
   const payload = JSON.stringify(trip);
   ch.lastSent = payload;
-  ch.transport.publish(seal(secret, payload));
+  ch.transport.publishStored(seal(secret, payload), 'trip');
   markSent(secret, Date.now());
 }
 
 function publish(secret: string, trip: Trip): void {
-  const ch = ensureChannel(secret);
+  const ch = ensureChannel(secret, trip.id);
   const payload = JSON.stringify(trip);
   if (payload === ch.lastSent) return; // nothing changed since last send
   if (ch.timer) clearTimeout(ch.timer);
   ch.timer = setTimeout(() => {
     ch.lastSent = payload;
-    ch.transport.publish(seal(secret, payload));
+    ch.transport.publishStored(seal(secret, payload), 'trip');
     markSent(secret, Date.now());
   }, 700);
 }

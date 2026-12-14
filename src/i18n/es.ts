@@ -97,7 +97,7 @@ const es = {
     itemRenameA11y: '{name}, toca para cambiar el nombre',
     quantityOf: 'Cantidad de {name}',
     assigneeHint: 'Toca para cambiar quién lo empaca.',
-    sync: { connected: 'Conectado', offline: 'Sin conexión', syncing: 'Sincronizando…', trouble: 'Sin sincronizar', hint: 'Sincronización del viaje compartido. Toca para sincronizar ahora.' },
+    sync: { connected: 'Conectado', offline: 'Sin conexión', syncing: 'Sincronizando…', trouble: 'Sin sincronizar', hint: 'Sincronización del viaje compartido. Toca para sincronizar ahora.', partnerNever: 'Nada del otro teléfono todavía', partnerSeen: 'Otro teléfono visto {when}', justNow: 'ahora mismo', minutesAgo: 'hace {n} min', hoursAgo: 'hace {n} h', dayAgo: 'hace 1 día', daysAgo: 'hace {n} días' },
   },
   gender: {
     female: 'Mujer',

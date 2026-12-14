@@ -32,6 +32,6 @@ appId: com.joshapproved.packinglist
 # shareIdentity, which the fixture only mints under EXPO_PUBLIC_QA_SHARE_SECRET.
 # So this line also proves the pairing env var reached the build.
 - assertVisible:
-    text: "Connected"
+    text: "Connected.*"
 - assertNotVisible:
     text: ".*Kite.*"

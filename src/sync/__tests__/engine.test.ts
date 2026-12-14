@@ -28,6 +28,7 @@ jest.mock('../transport', () => ({
   DropBoxTransport: class {
     start() {}
     publish() {}
+    publishStored() {}
     close() {}
   },
   RELAYS: [],
@@ -80,6 +81,11 @@ class FakeTransport implements EngineTransport {
     this.started = true;
   }
   publish(ct: string) {
+    this.published.push(ct);
+  }
+  /** Deposits land in the same recording: these tests pin WHAT the engine
+   *  sends and when; storeAndForward.test.tsx pins the live/stored split. */
+  publishStored(ct: string) {
     this.published.push(ct);
   }
   close() {

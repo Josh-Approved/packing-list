@@ -97,7 +97,7 @@ const it = {
     itemRenameA11y: '{name}, tocca per rinominare',
     quantityOf: 'Quantità di {name}',
     assigneeHint: 'Tocca per cambiare chi lo prepara.',
-    sync: { connected: 'Connesso', offline: 'Offline', syncing: 'Sincronizzazione…', trouble: 'Non sincronizza', hint: 'Sincronizzazione viaggio condiviso. Tocca per sincronizzare ora.' },
+    sync: { connected: 'Connesso', offline: 'Offline', syncing: 'Sincronizzazione…', trouble: 'Non sincronizza', hint: 'Sincronizzazione viaggio condiviso. Tocca per sincronizzare ora.', partnerNever: "Ancora niente dall'altro telefono", partnerSeen: 'Altro telefono visto {when}', justNow: 'proprio ora', minutesAgo: '{n} min fa', hoursAgo: '{n} h fa', dayAgo: '1 giorno fa', daysAgo: '{n} giorni fa' },
   },
   gender: {
     female: 'Donna',

@@ -97,7 +97,7 @@ const fr = {
     itemRenameA11y: '{name}, touchez pour renommer',
     quantityOf: 'Quantité de {name}',
     assigneeHint: 'Touchez pour changer qui prépare cet article.',
-    sync: { connected: 'Connecté', offline: 'Hors ligne', syncing: 'Synchronisation…', trouble: 'Pas de synchronisation', hint: 'Synchronisation du voyage partagé. Touchez pour synchroniser.' },
+    sync: { connected: 'Connecté', offline: 'Hors ligne', syncing: 'Synchronisation…', trouble: 'Pas de synchronisation', hint: 'Synchronisation du voyage partagé. Touchez pour synchroniser.', partnerNever: "Rien de l'autre téléphone pour l'instant", partnerSeen: 'Autre téléphone vu {when}', justNow: "à l'instant", minutesAgo: 'il y a {n} min', hoursAgo: 'il y a {n} h', dayAgo: 'il y a 1 jour', daysAgo: 'il y a {n} jours' },
   },
   gender: {
     female: 'Femme',

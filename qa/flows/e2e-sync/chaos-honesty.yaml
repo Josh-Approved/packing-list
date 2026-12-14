@@ -16,5 +16,5 @@ appId: com.joshapproved.packinglist
 - waitForAnimationToEnd:
     timeout: 3000
 - assertNotVisible:
-    text: "Connected"
+    text: "Connected.*"
 - takeScreenshot: qa/captures/e2e-sync/chaos-honesty

@@ -98,7 +98,7 @@ const ja = {
     itemRenameA11y: '{name}、タップで名前を変更',
     quantityOf: '{name}の数量',
     assigneeHint: 'タップして担当者を変更。',
-    sync: { connected: '接続済み', offline: 'オフライン', syncing: '同期中…', trouble: '同期できません', hint: '共有旅行の同期。タップして今すぐ同期。' },
+    sync: { connected: '接続済み', offline: 'オフライン', syncing: '同期中…', trouble: '同期できません', hint: '共有旅行の同期。タップして今すぐ同期。', partnerNever: 'もう一方の電話からはまだ何もありません', partnerSeen: 'もう一方の電話: {when}', justNow: 'たった今', minutesAgo: '{n}分前', hoursAgo: '{n}時間前', dayAgo: '1日前', daysAgo: '{n}日前' },
   },
   gender: {
     female: '女性',

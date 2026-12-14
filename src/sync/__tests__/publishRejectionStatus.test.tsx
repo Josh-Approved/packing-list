@@ -236,7 +236,7 @@ describe('sync status honesty: rejection reads "Not syncing", never "Connected"'
     restore = __setTransportFactory((_channel, _onMessage, _onReconnect, st, pr) => {
       onStatus = st;
       onPublishResult = pr;
-      const fake: EngineTransport = { start() {}, publish() {}, close() {} };
+      const fake: EngineTransport = { start() {}, publish() {}, publishStored() {}, close() {} };
       return fake;
     });
     useTripsStore.setState({ trips: [sharedTrip()], hydrated: true });
@@ -278,18 +278,18 @@ describe('sync status honesty: rejection reads "Not syncing", never "Connected"'
     await render(<SyncStatusBar secret={SECRET} />);
 
     // Healthy connection: honest "Connected".
-    expect(screen.getByText('Connected')).toBeTruthy();
+    expect(screen.getByText(/^Connected/)).toBeTruthy();
 
     // Every relay rejects our publishes → the label must stop claiming
     // "Connected" (the defect shape) and read "Not syncing".
     await act(async () => onPublishResult!(false, 'rate-limited: slow down'));
-    expect(screen.getByText('Not syncing')).toBeTruthy();
-    expect(screen.queryByText('Connected')).toBeNull();
+    expect(screen.getByText(/^Not syncing/)).toBeTruthy();
+    expect(screen.queryByText(/^Connected/)).toBeNull();
 
     // An accepted publish restores the honest "Connected".
     await act(async () => onPublishResult!(true, ''));
-    expect(screen.getByText('Connected')).toBeTruthy();
-    expect(screen.queryByText('Not syncing')).toBeNull();
+    expect(screen.getByText(/^Connected/)).toBeTruthy();
+    expect(screen.queryByText(/^Not syncing/)).toBeNull();
   });
 
   test('Voice Control: the bar is named by the status word a user can see', async () => {
@@ -300,7 +300,7 @@ describe('sync status honesty: rejection reads "Not syncing", never "Connected"'
     // be "Shared trip sync: Connected. Tap to sync now." — in Japanese that put
     // the visible word mid-sentence, so speaking it matched nothing. The
     // context now lives in the hint, which Voice Control ignores.
-    const bar = screen.getByRole('button', { name: 'Connected' });
+    const bar = screen.getByRole('button', { name: 'Connected · Nothing from the other phone yet' });
     expect(bar.props.accessibilityHint).toBe('Shared trip sync. Tap to sync now.');
   });
 });

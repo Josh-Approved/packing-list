@@ -41,6 +41,7 @@ interface StubTransport {
   onReconnect: () => void;
   onStatus: (openRelays: number) => void;
   onPublishResult?: (delivered: boolean, reason: string) => void;
+  seed?: Uint8Array;
   started: boolean;
   closed: boolean;
   published: string[];
@@ -64,6 +65,7 @@ jest.mock('../transport', () => {
       onReconnect: args[2],
       onStatus: args[3],
       onPublishResult: args[4],
+      seed: args[5],
       started: false,
       closed: false,
       published: [] as unknown[],
@@ -71,6 +73,9 @@ jest.mock('../transport', () => {
         t.started = true;
       },
       publish(ct: unknown) {
+        t.published.push(ct);
+      },
+      publishStored(ct: unknown) {
         t.published.push(ct);
       },
       close() {
@@ -148,6 +153,15 @@ describe('the default (production) transport factory', () => {
     expect(built[0].channel).toBe(channelId(SECRET));
     expect(built[0].channel).not.toContain(SECRET);
     expect(built[0].started).toBe(true);
+  });
+
+  test('it hands the transport a 32-byte author seed as the 6th argument', () => {
+    useTripsStore.setState({ trips: [sharedTrip()], hydrated: true });
+
+    startSyncEngine();
+
+    expect(built[0].seed).toBeInstanceOf(Uint8Array);
+    expect(built[0].seed).toHaveLength(32);
   });
 
   test('the callbacks it is handed are the engine ones, in the order the transport calls them', () => {

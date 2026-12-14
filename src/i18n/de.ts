@@ -97,7 +97,7 @@ const de = {
     itemRenameA11y: '{name}, tippen zum Umbenennen',
     quantityOf: 'Menge von {name}',
     assigneeHint: 'Tippen, um zu ändern, wer das packt.',
-    sync: { connected: 'Verbunden', offline: 'Offline', syncing: 'Wird synchronisiert…', trouble: 'Keine Synchronisierung', hint: 'Synchronisierung der geteilten Reise. Zum Synchronisieren tippen.' },
+    sync: { connected: 'Verbunden', offline: 'Offline', syncing: 'Wird synchronisiert…', trouble: 'Keine Synchronisierung', hint: 'Synchronisierung der geteilten Reise. Zum Synchronisieren tippen.', partnerNever: 'Noch nichts vom anderen Telefon', partnerSeen: 'Anderes Telefon zuletzt {when}', justNow: 'gerade eben', minutesAgo: 'vor {n} Min.', hoursAgo: 'vor {n} Std.', dayAgo: 'vor 1 Tag', daysAgo: 'vor {n} Tagen' },
   },
   gender: {
     female: 'Weiblich',
