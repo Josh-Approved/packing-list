@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
-  "_comment": "Trust core = trip CRUD + transfer serialize/merge (the intent fuzzer's targets). Survivors are a work queue, never a gate. Incremental only. See stack/stryker.md.",
+  "_comment": "Trust core = trip CRUD + transfer serialize/merge, plus the shared-trip merge ring (merge.ts, mergeRecordSet.ts, clock.ts) that the 250-scenario intent fuzzer drives — added 2026-12 because grocery-list's sweep of the same code found a real convergence hole. Engine/transport glue (index.ts, transport.ts, crypto.ts, status.ts, share.ts, shareIntake.ts) deferred; simHarness.ts and shareConfig.ts never (test harness / constants). Survivors are a work queue, never a gate. Incremental only. See stack/stryker.md.",
   "packageManager": "npm",
   "testRunner": "jest",
   "jest": {
@@ -19,7 +19,10 @@
   "timeoutMS": 20000,
   "mutate": [
     "src/store/trips.ts",
-    "src/lib/transfer.ts"
+    "src/lib/transfer.ts",
+    "src/sync/merge.ts",
+    "src/sync/mergeRecordSet.ts",
+    "src/sync/clock.ts"
   ],
   "ignorePatterns": [
     "ios",
