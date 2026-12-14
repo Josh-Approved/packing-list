@@ -13,6 +13,11 @@
  *     list that originated here) we mint a fresh id and tag the name
  *     " (imported)" so the two are visibly distinct — the same non-destructive
  *     move store.duplicateTrip / repairIds already make.
+ *   - A SHARED trip always gets a fresh id, collision or not. Its id also
+ *     seeds this phone's signing key on the sync channel, and a phone ignores
+ *     messages signed with its own key: keep the id from the file and the two
+ *     phones would each take the other's edits for their own echo and never
+ *     sync again. The share secret is kept, so the import stays on the trip.
  *   - Re-importing the same file twice therefore yields visible duplicates.
  *     Accepted: visible + reversible (long-press → Delete) beats silent
  *     dedupe/reconciliation, which is exactly the magic we rejected.
@@ -193,7 +198,7 @@ export function mergeImported(
 
   const addedTrips = imported.map((t) => {
     const collides = usedTripIds.has(t.id);
-    const id = collides ? makeId('t') : t.id;
+    const id = collides || t.shareIdentity ? makeId('t') : t.id;
     usedTripIds.add(id);
     return {
       ...t,

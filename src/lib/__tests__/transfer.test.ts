@@ -342,6 +342,15 @@ describe('mergeImported', () => {
     expect(addedTrips[0].name).toBe('Beach (imported)');
   });
 
+  it('a SHARED trip never keeps the id from the file, so two phones stay two sync authors', () => {
+    const shareIdentity = { secret: 'file-secret', createdAt: 1 };
+    const { addedTrips } = mergeImported([], [asTrip({ id: 'their-id', name: 'Beach', shareIdentity })]);
+    expect(addedTrips[0].id).not.toBe('their-id');
+    expect(addedTrips[0].id).toMatch(/^t[0-9a-z]+-[0-9a-z]+-[0-9a-z]+$/);
+    expect(addedTrips[0].name).toBe('Beach'); // nothing to tell apart on this phone
+    expect(addedTrips[0].shareIdentity).toEqual(shareIdentity); // still the same shared trip
+  });
+
   it('a second colliding import against the freshly minted id also gets a new id', () => {
     const existing = [asTrip({ id: 'dup-1' })];
     const imported = [asTrip({ id: 'dup-1', name: 'A' }), asTrip({ id: 'dup-1', name: 'B' })];

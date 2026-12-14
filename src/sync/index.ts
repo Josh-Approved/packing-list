@@ -20,6 +20,12 @@
  * slot: `trip` (this trip's full state). Only the hello stays live-only — it
  * means "I am here now" and must never occupy a slot.
  *
+ * PARTNERS STILL ON 1.0.14 OR EARLIER. Those versions subscribe to the live
+ * event kind only, so a deposit never reaches them, even with both apps open.
+ * Every state send therefore goes out twice: live, then deposited (sendState).
+ * Two phones rarely update on the same day, and without the live copy the one
+ * that updates first goes silent for the other.
+ *
  * COLD-START, BOTH ONLINE. The deposit covers the partner-is-closed case; the
  * "hello" handshake still covers the partner-is-open-right-now case: on each
  * (re)connect a device announces itself; any peer that hears a hello
@@ -216,6 +222,19 @@ function sendHello(secret: string): void {
   ch.transport.publish(seal(secret, HELLO));
 }
 
+/** Send one copy of our full state both ways: live, for a partner on 1.0.14 or
+ *  earlier (they hear nothing else), and deposited, for a partner who opens
+ *  later. An up-to-date partner that is online gets both; the second merges to
+ *  nothing. The deposit goes last so its accepted/refused answer is normally
+ *  the one the status bar ends on. */
+function sendState(ch: Channel, secret: string, payload: string): void {
+  const ct = seal(secret, payload);
+  ch.lastSent = payload;
+  ch.transport.publish(ct);
+  ch.transport.publishStored(ct, 'trip');
+  markSent(secret, Date.now());
+}
+
 /** Deposit our current full state immediately, bypassing the change-dedupe —
  *  used to answer a peer's hello (its copy may be empty/stale even though ours
  *  hasn't changed since we last sent) and on every (re)connect, so the drop
@@ -232,10 +251,7 @@ function forcePublish(secret: string): void {
     clearTimeout(ch.timer);
     ch.timer = null;
   }
-  const payload = JSON.stringify(trip);
-  ch.lastSent = payload;
-  ch.transport.publishStored(seal(secret, payload), 'trip');
-  markSent(secret, Date.now());
+  sendState(ch, secret, JSON.stringify(trip));
 }
 
 function publish(secret: string, trip: Trip): void {
@@ -243,11 +259,7 @@ function publish(secret: string, trip: Trip): void {
   const payload = JSON.stringify(trip);
   if (payload === ch.lastSent) return; // nothing changed since last send
   if (ch.timer) clearTimeout(ch.timer);
-  ch.timer = setTimeout(() => {
-    ch.lastSent = payload;
-    ch.transport.publishStored(seal(secret, payload), 'trip');
-    markSent(secret, Date.now());
-  }, 700);
+  ch.timer = setTimeout(() => sendState(ch, secret, payload), 700);
 }
 
 /** Force an immediate full exchange for one shared trip (the UI's manual

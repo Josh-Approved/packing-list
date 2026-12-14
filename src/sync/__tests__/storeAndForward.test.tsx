@@ -214,6 +214,37 @@ describe('engine store-and-forward', () => {
     expect(b.items.map((i) => i.id)).toEqual(['sunscreen']);
   });
 
+  /** The trip copies a partner on 1.0.14 or earlier can hear. Those versions
+   *  subscribe to kind 20001 only, so a deposit (kind 30078) never reaches them:
+   *  whatever is not ALSO sent live does not exist as far as they know. */
+  function heardByOldVersion(): Trip[] {
+    return transports
+      .flatMap((t) => t.live)
+      .map((ct) => JSON.parse(open(SECRET, ct) as string))
+      .filter((m) => m.shareIdentity && !m._sync);
+  }
+
+  test('a partner still on 1.0.14 gets an edit made while both apps are open', () => {
+    openAs('A', [trip('a-local', [])]);
+    jest.advanceTimersByTime(700);
+    transports[0].live = [];
+
+    useTripsStore.setState({ trips: [trip('a-local', [item('sunscreen', AT + 2000)])] });
+    jest.advanceTimersByTime(700);
+
+    expect(heardByOldVersion().map((t) => t.items.map((i) => i.id))).toEqual([['sunscreen']]);
+  });
+
+  test('a partner still on 1.0.14 that says hello is answered in a form it can hear', () => {
+    openAs('A', [trip('a-local', [item('sunscreen')])]);
+    jest.advanceTimersByTime(700);
+    transports[0].live = [];
+
+    transports[0].onMessage(seal(SECRET, JSON.stringify({ _sync: 'hello' })));
+
+    expect(heardByOldVersion().map((t) => t.items.map((i) => i.id))).toEqual([['sunscreen']]);
+  });
+
   test('the hello handshake is never deposited — it must not overwrite the trip slot', () => {
     openAs('A', [trip('a-local', [item('sunscreen')])]);
     jest.advanceTimersByTime(700);
