@@ -1,0 +1,28 @@
+# E2E two-device sync — iOS pass 7: Android has been KILLED by the runner. iOS
+# (still running from pass 13) adds an "Accordion" with no partner anywhere, so the
+# edit can only ever reach Android through the copy the relay keeps. The runner
+# kills iOS right after this, so no live hello can carry it either.
+#
+# "Accordion" is absent from every itemRules list in src/data/trip.ts (same rule as
+# Kite / Ukulele / Windsock), so nothing but this gesture can produce the row.
+appId: com.joshapproved.packinglist
+---
+- scrollUntilVisible:
+    element:
+      text: "Packers"
+    direction: UP
+    timeout: 20000
+- tapOn:
+    text: "New item name"
+- inputText: "Accordion"
+- waitForAnimationToEnd:
+    timeout: 800
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      text: "2 of 22 packed"
+    timeout: 8000
+# Let the debounced deposit (700ms) leave the device before the runner kills it.
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: qa/captures/e2e-sync/14-ios-added-alone

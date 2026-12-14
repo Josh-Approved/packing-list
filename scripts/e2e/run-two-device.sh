@@ -2,7 +2,7 @@
 # Two-device (iOS simulator + Android emulator) live sync E2E — BASELINE.
 #
 # Proves packing-list's shared-trip stack on REAL runtimes, over the real
-# transport/crypto/engine, against a hermetic local relay. Four things the
+# transport/crypto/engine, against a hermetic local relay. Five things the
 # JS-only suites cannot prove, each mapped to a defect class this app has
 # actually had:
 #
@@ -29,6 +29,10 @@
 #                   assertions must never be relaxed to make it pass.
 #   cold-start    — iOS is killed, Android writes, iOS relaunches and the
 #                   hello backfill pulls what it missed.
+#   store-and-forward — Android is killed BEFORE iOS writes and iOS is killed
+#                   BEFORE Android relaunches, so the two are never open at
+#                   the same moment: only the deposit the relay kept can carry
+#                   the edit (the packing half of grocery-list-20261018-1).
 #
 # The device-reset + per-device Maestro helpers live in the factory-shared
 # scripts/e2e/harness-lib.sh (module: e2e-two-device); this script is the
@@ -36,7 +40,9 @@
 # windows fall.
 #
 # Prerequisites (run by hand by the session that drives this):
-#   - mini-relay:  node scripts/e2e/mini-relay.mjs --port 7447
+#   - mini-relay:  nothing to do. The run starts its own EMPTY relay on
+#                  RELAY_PORT (7447) and stops it on exit; a relay left over
+#                  from an earlier run still holds that run's deposits.
 #   - Metro:       EXPO_PUBLIC_SYNC_RELAYS="ws://127.0.0.1:7447,ws://10.0.2.2:7447" \
 #                  EXPO_PUBLIC_QA_MODE=1 EXPO_PUBLIC_QA_SHARE_SECRET=<base64-32B> \
 #                  npx expo start --port 8081
@@ -91,7 +97,8 @@ source "$E2E_DIR/e2e.config.sh"
 # shellcheck source=/dev/null
 source "$E2E_DIR/harness-lib.sh"
 
-h_step "0/8 Reset both devices"
+h_step "0/9 Fresh relay; reset both devices"
+h_fresh_relay
 # Kill the iOS app FIRST: a leftover instance from a prior run would answer
 # Android's hello and pollute the fresh baseline within seconds.
 h_ios_terminate
@@ -99,23 +106,23 @@ h_ios_terminate
 # expo-sqlite's first-launch directory creation so fixtures never seed).
 h_reset_android
 
-h_step "1/8 Android: fresh boot, open the shared Greece trip (baseline)"
+h_step "1/9 Android: fresh boot, open the shared Greece trip (baseline)"
 h_droid 01-android-open.yaml
 
-h_step "2/8 iOS: fresh boot, type in a Kite"
+h_step "2/9 iOS: fresh boot, type in a Kite"
 h_ios 02-ios-add.yaml
 
-h_step "3/8 Android: the Kite arrived live"
+h_step "3/9 Android: the Kite arrived live"
 h_droid 03-android-verify-add.yaml
 
-h_step "4/8 Android OFFLINE; iOS packs the Sunscreen"
+h_step "4/9 Android OFFLINE; iOS packs the Sunscreen"
 h_android_offline
 h_ios 04-ios-pack.yaml
 
-h_step "5/8 Android (offline): blind write it never saw the pack behind"
+h_step "5/9 Android (offline): blind write it never saw the pack behind"
 h_droid 05-android-blind-add.yaml
 
-h_step "6/8 Reconnect → the pack AND the blind write both survive"
+h_step "6/9 Reconnect → the pack AND the blind write both survive"
 h_android_online
 h_droid 06-android-verify-merge.yaml
 h_ios 07-ios-verify-merge.yaml
@@ -124,7 +131,7 @@ h_ios 07-ios-verify-merge.yaml
 # winning gesture inside it too. Android must never see iOS enable the type or
 # make the pack, otherwise its copy of the seed row is a received one rather
 # than an independently minted younger one, and the defect is not set up.
-h_step "7/8 D1: both devices enable a NEW type apart; iOS packs one of its rows"
+h_step "7/9 D1: both devices enable a NEW type apart; iOS packs one of its rows"
 h_android_offline
 h_ios 08-ios-enable-type-and-pack.yaml
 h_droid 09-android-enable-type-offline.yaml
@@ -132,10 +139,16 @@ h_android_online
 h_droid 10-android-verify-pack-survives.yaml
 h_ios 11-ios-verify-pack-survives.yaml
 
-h_step "8/8 Kill iOS; Android writes; relaunch iOS → cold-start backfill"
+h_step "8/9 Kill iOS; Android writes; relaunch iOS → cold-start backfill"
 h_ios_terminate
 h_droid 12-android-add-while-ios-dead.yaml
 h_ios 13-ios-verify-backfill.yaml
+
+h_step "9/9 Kill Android; iOS writes; kill iOS; relaunch Android ALONE → has it"
+h_android_terminate
+h_ios 14-ios-add-while-android-dead.yaml
+h_ios_terminate
+h_droid 15-android-verify-stored.yaml
 
 h_write_report baseline true two-device-baseline
 h_step "PASS — all two-device sync scenarios green"

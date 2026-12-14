@@ -1,0 +1,23 @@
+# E2E two-device sync — ANDROID pass 8: relaunch ALONE after being killed (NO
+# clearState). iOS is dead too, so nothing can answer a hello: the "Accordion" must
+# come from the relay's stored deposit. Before store-and-forward this screen
+# stayed at "2 of 21 packed" until both apps happened to be open together.
+appId: com.joshapproved.packinglist
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      text: "Greece.*"
+    timeout: 30000
+- tapOn:
+    text: "Greece.*"
+- extendedWaitUntil:
+    visible:
+      text: "2 of 22 packed"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      text: ".*Accordion.*"
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: qa/captures/e2e-sync/15-android-stored

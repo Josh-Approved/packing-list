@@ -5,6 +5,7 @@
 // screen is screenshot-ready without typing live. ids/timestamps don't appear
 // in screenshots, so the fixed values below are purely for stability.
 import { applyTripInfo, type Trip, type TripInfo } from '../data/trip';
+import { makeId } from '../lib/id';
 
 const T0 = 1700000000000;
 
@@ -23,6 +24,11 @@ const T0 = 1700000000000;
  * from the rules, and every clock below is pinned to T0 — which is what makes
  * the rendezvous safe: two devices seed byte-identical copies, so the first
  * hello merges idempotently instead of unioning into duplicates.
+ *
+ * The one thing that must NOT match across the two devices is the trip's own
+ * local id. It salts the device's relay signing key (src/sync/crypto.ts §
+ * authorSeed), so two devices with the same id would share one drop-box slot
+ * and each would discard the other's messages as its own.
  */
 const QA_SHARE_SECRET = process.env.EXPO_PUBLIC_QA_SHARE_SECRET || '';
 
@@ -38,7 +44,7 @@ export function qaTrips(): Trip[] {
   const composed = applyTripInfo(info, [], 'unspecified');
   return [
     {
-      id: 'qa-greece',
+      id: QA_SHARE_SECRET ? makeId('t') : 'qa-greece',
       ...composed,
       // Pin the shared-sync merge clocks to T0 so the fixture is fully
       // deterministic (composeItems stamps addedAt/updatedAt from the live
