@@ -1,5 +1,5 @@
 {
-  "$comment": "packing-list screenshot traversal, copy-free. Generates qa/flows/mobile.yaml (run scripts/qa/compile-flow.mjs). Screenshot names match qa/screenshots.config.json sources (list, packers, types). Mirrors the proven hand-written flow, but deterministic: the seeded trip already carries packers, so no live add-packer typing (RN <Modal> content isn't in the iOS a11y tree anyway). The share waypoints (Tier-2 outcome coverage for the 1.0.4 shared-trip flow) ride LAST, so the share identity minted when the Share screen mounts can't disturb earlier waypoints \u2014 mirrors grocery-list's share leg. The share buttons are asserted, never tapped: Send opens the OS share sheet and Scan requests camera permission, both flaky to drive cross-platform. A screenshot immediately followed by a tap needs a settle step between them: on iOS 26 the first tap after Maestro's screenshot is swallowed (the app window has to re-take focus), which read as a dead Back button (2026-07-27).",
+  "$comment": "packing-list screenshot traversal, copy-free. Generates qa/flows/mobile.yaml (run scripts/qa/compile-flow.mjs). Screenshot names match qa/screenshots.config.json sources (list, packers, types). Mirrors the proven hand-written flow, but deterministic: the seeded trip already carries packers, so no live add-packer typing (RN <Modal> content isn't in the iOS a11y tree anyway). The share waypoints (Tier-2 outcome coverage for the 1.0.4 shared-trip flow) ride LAST, so the share identity minted when the Share screen mounts can't disturb earlier waypoints \u2014 mirrors grocery-list's share leg. The share buttons are asserted, never tapped: Send opens the OS share sheet and Scan requests camera permission, both flaky to drive cross-platform. A screenshot immediately followed by a tap needs a settle step between them: on iOS 26 the first tap after Maestro's screenshot is swallowed (the app window has to re-take focus), which read as a dead Back button (2026-07-27). The share-open tap has retry off because a retried tap lands on the Share screen's Close button when the screen renders slowly (Android tablets, 2026-12-14).",
   "appId": "com.joshapproved.packinglist",
   "clearState": true,
   "diagnosticLaunchShot": true,
@@ -78,7 +78,8 @@
       "assertNot": "@share-lead"
     },
     {
-      "tap": "@share-open"
+      "tap": "@share-open",
+      "retry": false
     },
     {
       "waitFor": "@share-lead",

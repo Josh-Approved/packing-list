@@ -67,7 +67,6 @@ appId: com.joshapproved.packinglist
 - assertNotVisible: { text: "Anyone with this can see and edit.*" }
 - tapOn:
     text: "Share this list with another device"
-    retryTapIfNoChange: true
 - extendedWaitUntil:
     visible: { text: "Anyone with this can see and edit.*" }
     timeout: 10000
