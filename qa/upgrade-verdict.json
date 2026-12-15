@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "app": "packing-list",
+  "platforms": {
+    "ios": {
+      "ok": true,
+      "status": "pass",
+      "verdict": "seeded + written data present after install-over — migration preserved user data",
+      "oldSource": "released",
+      "sourceHash": "d10a327d03686da82104837e0196ab053bbebb9cfd0f8338b6f5d77afdccb560",
+      "headSha": "fd0b372ca5bf861bd118acdfb82a75d146b9e9bd",
+      "oldDigest": "475a9063a07965a38223fe33a47074987bb3ce26fab7db8d47dafae5f9069502",
+      "headDigest": "2e96b4890cb0b34b49f49603b8b6ddeb22867fab467c08eead67f1e50776cfa9",
+      "ranAt": "2026-12-14T13:07:33.369Z"
+    },
+    "android": {
+      "ok": true,
+      "status": "pass",
+      "verdict": "seeded + written data present after install-over — migration preserved user data",
+      "oldSource": "released",
+      "sourceHash": "d10a327d03686da82104837e0196ab053bbebb9cfd0f8338b6f5d77afdccb560",
+      "headSha": "fd0b372ca5bf861bd118acdfb82a75d146b9e9bd",
+      "oldDigest": "511c80e0120716915232bf20d0055d7a3ee0728e807e14e13b67d0cae1f5f12f",
+      "headDigest": "7495d6cc007409f22a3ff266f3843840bea5181ab962097aa2d1f3aa23c498a5",
+      "ranAt": "2026-12-14T13:08:18.994Z"
+    }
+  }
+}
