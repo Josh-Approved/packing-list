@@ -1,10 +1,11 @@
 /**
  * Intent-fuzz MODEL — packing-list trust core (Uplevel 3 / T1). NOT a test file.
  *
- * Drives the REAL `useTripsStore` (a fresh module instance per run via
- * jest.isolateModules; persistence + settings mocked by the CALLING test file so
- * it stays hermetic — Google's "small" test: no disk, no network, no real
- * timers) through random user stories, and after every command asserts INTENT —
+ * Drives the REAL `useTripsStore` (loaded once per test file and put back to its
+ * initial state at the start of every run; persistence + settings mocked by the
+ * CALLING test file so it stays hermetic — Google's "small" test: no disk, no
+ * network, no real timers) through random user stories, and after every
+ * command asserts INTENT —
  * what a person expects, not "the state happened to converge".
  *
  * The trust core here is trips × items × trip-types (the "kits") × packed state,
@@ -94,16 +95,19 @@ function stable(v: unknown): string {
 }
 
 // The REAL store type (just the slice the fuzzer drives).
+type TripsState = {
+  trips: Trip[];
+  createTrip: (info: TripInfo) => string;
+  getTrip: (id: string) => Trip | undefined;
+  updateTrip: (id: string, fn: (t: Trip) => Trip) => void;
+  duplicateTrip: (id: string) => string | null;
+  importTrips: (imported: Trip[]) => number;
+  deleteTrip: (id: string) => void;
+};
 type TripsStore = {
-  getState: () => {
-    trips: Trip[];
-    createTrip: (info: TripInfo) => string;
-    getTrip: (id: string) => Trip | undefined;
-    updateTrip: (id: string, fn: (t: Trip) => Trip) => void;
-    duplicateTrip: (id: string) => string | null;
-    importTrips: (imported: Trip[]) => number;
-    deleteTrip: (id: string) => void;
-  };
+  getState: () => TripsState;
+  getInitialState: () => TripsState;
+  setState: (state: TripsState, replace: true) => void;
 };
 
 export interface Real {
@@ -504,13 +508,19 @@ export const packingCommands: fc.Arbitrary<fc.Command<Model, Real>>[] = [
 
 export const PACKING_MAX_COMMANDS = 50;
 
-/** A fresh REAL store per run (isolateModules re-instantiates the singleton). */
+// Loaded once per test file, lazily on the first run so the calling file's
+// jest.mocks are already in place. A fresh module graph per run kept every
+// run's store alive and ran the nightly profile out of memory.
+let sharedStore: TripsStore | undefined;
+
+/** The REAL store, put back to its starting state for each run. */
 export function packingSetup(): { model: Model; real: Real } {
-  let store!: TripsStore;
-  jest.isolateModules(() => {
+  if (!sharedStore) {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    store = require('../../../src/store/trips').useTripsStore;
-  });
+    sharedStore = require('../../../src/store/trips').useTripsStore as TripsStore;
+  }
+  const store = sharedStore;
+  store.setState(store.getInitialState(), true);
   return { model: { tripIds: [] }, real: { store } };
 }
 

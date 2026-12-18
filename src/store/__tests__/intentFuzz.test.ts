@@ -20,18 +20,18 @@ import { runIntentFuzz } from '../../../qa/intent-fuzz/harness';
 
 // Hermetic: mock everything the trips + settings stores touch beyond pure JS.
 jest.mock('../db', () => ({
-  loadAllTrips: jest.fn(async () => []),
-  saveTrip: jest.fn(async () => {}),
-  deleteTripFromDb: jest.fn(async () => {}),
-  getAppSetting: jest.fn(async () => null),
-  setAppSetting: jest.fn(async () => {}),
+  loadAllTrips: async () => [],
+  saveTrip: async () => {},
+  deleteTripFromDb: async () => {},
+  getAppSetting: async () => null,
+  setAppSetting: async () => {},
 }));
 // The store now imports the shared-sync clock persistence (storage/kv), which
 // pulls in expo-sqlite (→ expo-asset, unresolvable in the jest env). The fuzzer
 // never hydrates/flushes, so stub it out — same hermetic-store move as ../db.
 jest.mock('../../storage/kv', () => ({
-  getSyncMeta: jest.fn(async () => null),
-  setSyncMeta: jest.fn(async () => {}),
+  getSyncMeta: async () => null,
+  setSyncMeta: async () => {},
 }));
 jest.mock('../../qa/qaMode', () => ({ QA_MODE: false }));
 jest.mock('../../qa/fixtures', () => ({ qaTrips: () => [] }));
