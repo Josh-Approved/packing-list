@@ -17,7 +17,7 @@
  */
 
 import React, { useEffect } from 'react';
-import { LogBox, AppState } from 'react-native';
+import { Alert, LogBox, AppState } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import { createNavigationContainerRef } from '@react-navigation/native';
 
@@ -32,6 +32,7 @@ LogBox.ignoreLogs([
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAppFonts } from './src/theme';
 import { AppShell } from './src/shell/AppShell';
+import { t } from './src/i18n';
 import { useTripsStore } from './src/store/trips';
 import { useSettingsStore } from './src/store/settings';
 import TripsHomeScreen from './src/screens/TripsHomeScreen';
@@ -128,6 +129,8 @@ export default function App() {
       navigationRef.navigate('TripDetail', { tripId });
       return true;
     },
+    onBadLink: () =>
+      Alert.alert(t('share.badLinkTitle'), t('share.badLinkBody'), [{ text: t('common.close') }]),
   });
 
   return (

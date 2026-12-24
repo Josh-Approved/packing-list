@@ -30,7 +30,10 @@ import { create } from 'zustand';
 import {
   applyTripInfo,
   healFutureStamps,
+  isStandIn,
+  latestStamp,
   pruneTombstones,
+  DEFAULT_PACKERS,
   LAUNDRY_DEFAULT_INTERVAL,
   THOROUGHNESS_DEFAULT,
   type Trip,
@@ -39,8 +42,9 @@ import {
 } from '../data/trip';
 import { makeId } from '../lib/id';
 import { mergeImported } from '../lib/transfer';
-import { makeShareIdentity } from '../sync/share';
-import { mergeTrip } from '../sync/merge';
+import { canSyncWith, isValidShareSecret, makeShareIdentity } from '../sync/share';
+import { headOf, mergeTrip } from '../sync/merge';
+import { usableTrip } from '../sync/validate';
 import {
   now as clockNow,
   initClock,
@@ -51,7 +55,8 @@ import {
 import { getSyncMeta, setSyncMeta } from '../storage/kv';
 import { useSettingsStore } from './settings';
 import { loadAllTrips, saveTrip, deleteTripFromDb } from './db';
-import { logEvent, logError } from '../feedback/log';
+import { containListeners, readSaved } from './safety';
+import { logEvent, logError, logWarn } from '../feedback/log';
 import { QA_MODE } from '../qa/qaMode';
 import { qaTrips } from '../qa/fixtures';
 
@@ -111,18 +116,33 @@ function repairIds(trips: Trip[]): { trips: Trip[]; changed: Trip[] } {
 /** Default legacy-missing merge clocks on a loaded trip's items so nothing
  *  downstream sees `undefined` addedAt/updatedAt. Trips persisted before the
  *  shared-sync fields existed read those back as absent; give them the trip's
- *  own clock. Returns the same object when nothing needed filling. */
-function migrateLoadedTrip(t: Trip): Trip {
+ *  own clock. Returns the same value when nothing needed filling, or when it is
+ *  not shaped like a trip at all (the check that follows deals with that). */
+function migrateLoadedTrip(raw: unknown): unknown {
+  const t = raw as Trip | null;
+  if (!Array.isArray(t?.items)) return raw;
   let changed = false;
   const fallback = t.updatedAt || t.createdAt || 0;
-  const items = t.items.map((it) => {
+  const items = t.items.map((it: TripItem | null) => {
+    if (typeof it !== 'object' || it === null) return it;
     if (it.addedAt != null && it.updatedAt != null) return it;
     changed = true;
     const base = it.updatedAt ?? it.addedAt ?? fallback;
     return { ...it, addedAt: it.addedAt ?? base, updatedAt: it.updatedAt ?? base };
   });
-  if (!changed) return t;
-  return { ...t, items };
+  return changed ? { ...t, items } : raw;
+}
+
+/** One saved trip, checked and tidied. Null when it can't be read. */
+function readSavedTrip(raw: unknown, now: number): Trip | null {
+  const trip = usableTrip(migrateLoadedTrip(raw));
+  if (!trip) return null;
+  if (!trip.shareIdentity && (raw as Trip).shareIdentity !== undefined) {
+    logWarn('share', 'a saved sharing key could not work: trip kept, sharing removed');
+  }
+  // Clamp far-future stamps (skew poison) and prune old tombstones (an unpruned
+  // trip grows until public relays reject its published state).
+  return pruneTombstones(healFutureStamps(trip, now + MAX_SKEW_MS), now);
 }
 
 /** Has a content field (anything except `packed`, which rides its own clock)
@@ -172,9 +192,20 @@ function userIntentGained(prev: TripItem, next: TripItem): boolean {
 /**
  * Diff the caller's new trip against the old one and stamp every merge clock.
  * The heart of the CRDT store: screens stay clock-unaware, this centralizes it.
+ *
+ * A stand-in (a joined trip that hasn't arrived yet) must not change the real
+ * one, so on it only what a person does to an item is dated now. Its own date
+ * stays low: a change to the settings counts it up by one, enough to win on
+ * phones that hold nothing but stand-ins. Items that merely come with a trip
+ * type are dated 0, and go without a trace when the type does, because the real
+ * trip has the same ones and what was decided about them there stands.
  */
 function stampTripUpdate(old: Trip, base: Trip): Trip {
   const at = clockNow();
+  const standIn = isStandIn(old);
+  const newSettings = headOf(base) !== headOf(old);
+  const justComesWithType = (it: TripItem) =>
+    standIn && it.source === 'generated' && !it.userModified;
   const oldById = new Map(old.items.map((it) => [it.id, it]));
   const newIds = new Set(base.items.map((it) => it.id));
 
@@ -185,15 +216,15 @@ function stampTripUpdate(old: Trip, base: Trip): Trip {
       // Newly added — ensure it carries its own clocks.
       items.push({
         ...it,
-        addedAt: it.addedAt ?? at,
-        updatedAt: it.updatedAt ?? at,
+        addedAt: justComesWithType(it) ? 0 : (it.addedAt ?? at),
+        updatedAt: justComesWithType(it) ? 0 : (it.updatedAt ?? at),
         packed: it.packed ?? false,
       });
       continue;
     }
     let next = it;
     if (itemContentChanged(prev, it) || userIntentGained(prev, it)) {
-      next = { ...next, updatedAt: at };
+      next = { ...next, updatedAt: justComesWithType(it) ? 0 : at };
     }
     if (!!it.packed !== !!prev.packed) {
       next = { ...next, packedUpdatedAt: at, packedAt: it.packed ? at : undefined };
@@ -211,6 +242,7 @@ function stampTripUpdate(old: Trip, base: Trip): Trip {
       items.push(prev);
       continue;
     }
+    if (newSettings && justComesWithType(prev)) continue;
     items.push({ ...prev, deletedAt: at, updatedAt: at });
   }
 
@@ -219,7 +251,7 @@ function stampTripUpdate(old: Trip, base: Trip): Trip {
   const stamped: Trip = {
     ...base,
     items,
-    updatedAt: at,
+    updatedAt: standIn ? old.updatedAt + (newSettings ? 1 : 0) : at,
     nameUpdatedAt: nameChanged ? at : (base.nameUpdatedAt ?? old.nameUpdatedAt),
   };
   // Keep dead weight bounded wherever tombstones are minted.
@@ -249,8 +281,11 @@ interface TripsState {
   duplicateTrip: (id: string) => string | null;
 
   /** Trip-level-additive import (spec step 7). Never mutates existing trips;
-   *  collisions get a fresh id + " (imported)" name. Returns count added. */
-  importTrips: (imported: Trip[]) => number;
+   *  collisions get a fresh id + " (imported)" name, and so do the ones that
+   *  were `shared` when exported. Returns count added. `onDisk` is every saved
+   *  id (db.ts § savedTripIds): saving replaces by id, so without it a trip
+   *  that couldn't be read would be overwritten. */
+  importTrips: (imported: Trip[], shared?: ReadonlySet<string>, onDisk?: string[]) => number;
 
   deleteTrip: (id: string) => void;
 
@@ -260,8 +295,9 @@ interface TripsState {
   shareTrip: (tripId: string) => string | null;
   /** Create a local trip paired to an existing shared secret (tapped link /
    *  scanned QR). Idempotent: re-joining the same secret returns the trip
-   *  already paired to it. Returns the local trip id. */
-  joinShared: (secret: string) => string;
+   *  already paired to it. Returns the local trip id, or null (and adds
+   *  nothing) when the key could never work. */
+  joinShared: (secret: string) => string | null;
   /** Merge an incoming remote copy, matched by shared secret (NOT id — devices
    *  have independent local ids). Conflict-free per merge.ts. */
   mergeRemoteTrip: (remote: Trip) => void;
@@ -270,9 +306,6 @@ interface TripsState {
    *  be lost if the OS suspends/kills the app before the write lands. */
   flushPending: () => Promise<void>;
 }
-
-// The sole packer a freshly created trip starts with.
-const DEFAULT_PACKERS = [{ id: 'me', name: 'Me' }];
 
 function persist(trip: Trip): void {
   saveTrip(trip).catch((err) => {
@@ -292,35 +325,20 @@ export const useTripsStore = create<TripsState>()((set, get) => ({
       setSyncMeta('clock', String(v)).catch(() => {});
     };
     try {
-      const [persistedClock, loaded] = await Promise.all([
-        getSyncMeta('clock'),
+      const [persistedClock, saved] = await Promise.all([
+        getSyncMeta('clock').catch(() => null), // the trips carry stamps of their own
         loadAllTrips(),
       ]);
-      // Hygiene before anything reads the data: default legacy-missing clocks,
-      // clamp far-future stamps (skew poison), and prune old tombstones (an
-      // unpruned trip grows until public relays reject its published state).
+      // Hygiene before anything reads the data, one trip at a time.
       const phys = Date.now();
-      const migrated = loaded.map(migrateLoadedTrip);
-      const healed = migrated.map((t) =>
-        pruneTombstones(healFutureStamps(t, phys + MAX_SKEW_MS), phys)
+      const { records: healed, changed: hygieneChanged } = readSaved('trips', saved, (raw) =>
+        readSavedTrip(raw, phys)
       );
 
       // Initialise the skew-resistant clock above both the persisted high-water
       // mark and anything already on disk.
       let maxTs = persistedClock ? Number(persistedClock) || 0 : 0;
-      for (const t of healed) {
-        maxTs = Math.max(maxTs, t.updatedAt, t.nameUpdatedAt ?? 0);
-        for (const it of t.items) {
-          maxTs = Math.max(
-            maxTs,
-            it.updatedAt,
-            it.addedAt ?? 0,
-            it.packedUpdatedAt ?? 0,
-            it.packedAt ?? 0,
-            it.deletedAt ?? 0
-          );
-        }
-      }
+      for (const t of healed) maxTs = Math.max(maxTs, latestStamp(t));
       initClock(maxTs, persistClock);
 
       if (QA_MODE && healed.length === 0) {
@@ -332,15 +350,12 @@ export const useTripsStore = create<TripsState>()((set, get) => ({
       logEvent('trips', 'hydrated', {
         trips: trips.length,
         shared: trips.filter((t) => !!t.shareIdentity).length,
+        healed: hygieneChanged.length,
         repaired: changed.length,
       });
       set({ trips, hydrated: true });
       // Persist any trip whose data hygiene or id-repair changed on load.
-      const dirty = new Set<string>();
-      for (let i = 0; i < healed.length; i++) {
-        if (healed[i] !== loaded[i]) dirty.add(healed[i].id);
-      }
-      for (const t of changed) dirty.add(t.id);
+      const dirty = new Set([...hygieneChanged, ...changed].map((t) => t.id));
       for (const t of trips) if (dirty.has(t.id)) persist(t);
     } catch (err) {
       // Fail open: mark hydrated so UI unblocks; trips just stay empty. The
@@ -414,11 +429,8 @@ export const useTripsStore = create<TripsState>()((set, get) => ({
     return newId;
   },
 
-  importTrips: (imported) => {
-    const { trips, addedTrips } = mergeImported(
-      get().trips,
-      imported.map(migrateLoadedTrip)
-    );
+  importTrips: (imported, shared, onDisk) => {
+    const { trips, addedTrips } = mergeImported(get().trips, imported, shared, onDisk);
     set({ trips });
     for (const t of addedTrips) persist(t);
     return addedTrips.length;
@@ -436,7 +448,8 @@ export const useTripsStore = create<TripsState>()((set, get) => ({
   shareTrip: (tripId) => {
     const trip = get().trips.find((t) => t.id === tripId);
     if (!trip) return null;
-    if (trip.shareIdentity) return trip.shareIdentity.secret;
+    const secret = trip.shareIdentity?.secret;
+    if (canSyncWith(secret)) return secret;
     const identity = makeShareIdentity();
     // Route through updateTrip: the item diff is a no-op (items unchanged), so
     // no item clocks bump, but the whole-trip updatedAt bumps so the new
@@ -450,12 +463,19 @@ export const useTripsStore = create<TripsState>()((set, get) => ({
       (t) => t.shareIdentity?.secret === secret
     );
     if (existing) return existing.id;
+    if (!isValidShareSecret(secret)) {
+      logWarn('share', 'refused an invite: its key could not work');
+      return null;
+    }
     const now = clockNow();
     const trip: Trip = {
       id: makeId('t'),
       // "Shared trip" is only a placeholder shown until the first sync arrives.
       // nameUpdatedAt:0 makes it lose the name merge to whatever the trip is
       // actually called, so joining never renames the other person's trip.
+      // updatedAt:0 does the same for the length, types and packers, which go
+      // by the trip's own date, and it stays low until the real trip is here
+      // (see stampTripUpdate).
       name: 'Shared trip',
       nameUpdatedAt: 0,
       duration: 3,
@@ -467,7 +487,7 @@ export const useTripsStore = create<TripsState>()((set, get) => ({
       thoroughness: THOROUGHNESS_DEFAULT,
       shareIdentity: { secret, createdAt: now },
       createdAt: now,
-      updatedAt: now,
+      updatedAt: 0,
     };
     set((s) => ({ trips: [trip, ...s.trips] }));
     persist(trip);
@@ -484,19 +504,13 @@ export const useTripsStore = create<TripsState>()((set, get) => ({
     const healed = healFutureStamps(remote, Date.now() + MAX_SKEW_MS);
     // Advance our clock past every timestamp in the incoming copy so our NEXT
     // local edit out-clocks whatever the peer last did.
-    let remoteMax = Math.max(healed.updatedAt, healed.nameUpdatedAt ?? 0);
-    for (const it of healed.items) {
-      remoteMax = Math.max(
-        remoteMax,
-        it.updatedAt,
-        it.addedAt ?? 0,
-        it.packedUpdatedAt ?? 0,
-        it.packedAt ?? 0,
-        it.deletedAt ?? 0
-      );
-    }
-    observeClock(remoteMax);
+    observeClock(latestStamp(healed));
     const merged = mergeTrip(local, healed);
+    // A repaired copy (dated 0, see usableItem) that lost to a healthy item of
+    // the same name leaves nothing behind. Kept as a deletion, it would tie with
+    // that same copy when a partner on 1.0.15 sends it as the one they kept, and
+    // the item would be gone here and still there for them.
+    merged.items = merged.items.filter((it) => it.deletedAt !== 0);
     // A converged echo (peer answering hello / reconnect force-publish) must
     // not cost a store update + full SQLite write + re-render.
     if (JSON.stringify(merged) === JSON.stringify(local)) return;
@@ -516,3 +530,4 @@ export const useTripsStore = create<TripsState>()((set, get) => ({
     }
   },
 }));
+containListeners('trips', useTripsStore);

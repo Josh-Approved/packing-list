@@ -40,6 +40,7 @@ import {
   type TripItem,
   type TripTypeId,
 } from '../data/trip';
+import { receivedTrip } from './validate';
 
 export interface SimWorld {
   now: number;
@@ -129,8 +130,13 @@ export function snapshot(dev: SimDev, secret: string): Trip {
   return JSON.parse(JSON.stringify(sharedTripOf(dev, secret))) as Trip;
 }
 
-/** Deliver an arbitrary (possibly stale) payload to a device. */
+/** Deliver an arbitrary (possibly stale) payload to a device. Every one goes
+ *  past the engine's incoming check first, which must leave it alone: phones
+ *  only agree if they all merge exactly what was sent. */
 export function deliverPayload(to: SimDev, payload: Trip): void {
+  if (receivedTrip(payload) !== payload) {
+    throw new Error('the incoming check changed a trip the app itself made');
+  }
   on(to, () => to.store.getState().mergeRemoteTrip(payload));
 }
 

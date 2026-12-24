@@ -327,6 +327,16 @@ describe('groupByCategory', () => {
   it('empty input yields no groups', () => {
     expect(groupByCategory([])).toEqual([]);
   });
+
+  it('shows an item in a category this version does not know under Misc, unchanged', () => {
+    const [known] = composeItems(['beach'], 4);
+    const later = { ...known, id: 'c1', category: 'Beach toys' as TripItem['category'] };
+    const misc = { ...known, id: 'c2', category: 'Misc' as const };
+    expect(groupByCategory([known, later, misc])).toEqual([
+      { category: known.category, items: [known] },
+      { category: 'Misc', items: [later, misc] },
+    ]);
+  });
 });
 
 describe('clampLaundryInterval / tripOpts legacy defaults', () => {

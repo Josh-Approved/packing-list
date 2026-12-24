@@ -91,36 +91,40 @@
     </div>
     <div>
       <h1>Packing List</h1>
-      <p>A packing list that builds itself from the trip you're taking, then gets out of your way. Your data stays with you. No paywall.</p>
+      <p>A packing list that builds itself from the trip you're taking, then gets out of your way. I never see your trips. No paywall.</p>
     </div>
   </section>
 
   <div class="cta-row">
-    <a class="btn primary" href="https://apps.apple.com/app/id6770051644">Get on App Store <span class="small">iOS 16+</span></a>
+    <a class="btn primary" href="https://apps.apple.com/app/id6770051644">Get on App Store <span class="small">iOS 16.4+</span></a>
+    <a class="btn secondary" href="https://play.google.com/store/apps/details?id=com.joshapproved.packinglist">Get on Google Play</a>
     <a class="btn secondary" href="https://github.com/josh-approved/packing-list">Source on GitHub</a>
   </div>
 
   <div class="specs">
-    <div class="spec"><div class="lab">Size</div><div class="val">~14 MB</div></div>
-    <div class="spec"><div class="lab">Permissions</div><div class="val">None</div></div>
-    <div class="spec"><div class="lab">Network</div><div class="val">Updates only</div></div>
+    <div class="spec"><div class="lab">Size</div><div class="val">~49 MB on iPhone</div></div>
+    <div class="spec"><div class="lab">Permissions</div><div class="val">Camera, to scan codes</div></div>
+    <div class="spec"><div class="lab">Network</div><div class="val">See below</div></div>
     <div class="spec"><div class="lab">License</div><div class="val">MIT</div></div>
   </div>
 
   <section class="body">
-    <p>I always forget the same few things on a trip — and over-pack everything else. So I built the checklist I actually wanted: tell it the kind of trip and how many days, and it lays out a sensible starting list. Rename anything, drag items between sections, split a list across the people you're packing for, and tick things off as you go.</p>
-    <p class="dim">There's no account and no pro tier — nothing to sign up for, nothing to upgrade. Your trips live in a local database on your phone. You can export them to a file and import them back yourself; that's the backup story for now. The code is on GitHub if you want to read exactly what it does.</p>
+    <p>I always forget the same few things on a trip, and over-pack everything else. So I built the checklist I actually wanted: tell it the kind of trip and how many days, and it lays out a sensible starting list. Rename anything, drag items between sections, split a list across the people you're packing for, and tick things off as you go.</p>
+    <p class="dim">There's no account and no pro tier: nothing to sign up for, nothing to upgrade. Your trips live in a local database on your phone. You can export them to a file and import them back yourself, and they're part of your phone's own backup if you have that on. The code is on GitHub if you want to read exactly what it does.</p>
 
     <div class="privacy">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
       <div>
-        <h3>What this app collects</h3>
-        <p>Nothing about you. There's no account, no analytics, and no server that holds your data.</p>
+        <h3>What leaves your phone</h3>
+        <p>I never see your trips. There's no account and no server of mine.</p>
         <ul>
-          <li>No analytics, no crash reporting, no install pings.</li>
-          <li>No accounts. Trips are stored locally and only leave the phone when you export them to a file yourself.</li>
-          <li>It checks for app updates, the way the App Store itself does — no identifiers, nothing about you. That's the only network use, and it's all in the source.</li>
+          <li>Sharing a trip sends it, packers' names included, to anyone who has its link. It passes end-to-end encrypted through free public servers I don't run. They can't read it. They can see your phone's internet address and when you sync.</li>
+          <li>Keep files exported from version 1.0.15 or earlier private. Whoever has one can also open the shared trips in it and change them, even after you update the app. The privacy page says what you can do.</li>
+          <li>Version 1.0.15 and earlier check for updates each time they start. That check goes to Expo, the company that makes the update tool, with a random ID for your copy of the app and, if the last start failed, part of the error message. Later versions don't contact Expo.</li>
+          <li>On Android, scanning a share code uses Google's scanner, which tells Google your phone model, a random ID and how well it's working. Like any connection, it also shows Google your internet address.</li>
+          <li>Apple or Google handle tips and ratings.</li>
         </ul>
+        <p>The <a href="https://github.com/josh-approved/packing-list/blob/main/PRIVACY.md">privacy page</a> has the rest.</p>
       </div>
     </div>
 
@@ -152,8 +156,8 @@
   </section>
 
   <footer>
-    <span>Made independently — no ads, no subscriptions, no data harvest. <a href="mailto:feedback@joshapproved.com?subject=Packing%20List%20%E2%80%94%20feedback" style="color: var(--fg);">Send feedback</a> · Optional tip jar in the app</span>
-    <span style="font-family: var(--font-mono); font-size: 11px;">v1.0.0 · MIT</span>
+    <span>Made independently. No ads, no subscriptions, no data harvest. <a href="mailto:feedback@joshapproved.com?subject=Packing%20List%20%E2%80%94%20feedback" style="color: var(--fg);">Send feedback</a> · Optional tip jar in the app</span>
+    <span style="font-family: var(--font-mono); font-size: 11px;">MIT</span>
   </footer>
 </div>
 </body></html>

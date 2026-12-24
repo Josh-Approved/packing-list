@@ -27,6 +27,10 @@ export function makeStyles(c: Colors) {
       lineHeight: scaledLineHeight(36),
       color: c.fg,
     },
+    headerBig: { flexWrap: 'wrap' },
+    // A list with trips in it already pads its sides.
+    headerInList: { paddingHorizontal: 0 },
+    titleBig: { width: '100%' },
     menuBtn: {
       width: target.min,
       height: target.min,
@@ -47,6 +51,8 @@ export function makeStyles(c: Colors) {
       paddingHorizontal: space.s7,
       gap: space.s4,
     },
+    // Inside a scroll view it has to take its own height, not share what's left.
+    emptyWrapBig: { flex: 0, flexGrow: 1, paddingVertical: space.s5 },
     emptyTitle: {
       fontFamily: typography.heading,
       fontSize: 22,

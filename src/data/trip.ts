@@ -194,6 +194,12 @@ export const MAX_DURATION_DAYS = 60;
 
 export const SHARED_ASSIGNEE = 'shared' as const;
 
+/** The sole packer a freshly created trip starts with. */
+export const DEFAULT_PACKERS: Packer[] = [{ id: 'me', name: 'Me' }];
+
+/** What a trip is called when nobody named it. */
+export const DEFAULT_TRIP_NAME = 'Untitled trip';
+
 // ---------- Laundry + thoroughness ----------
 
 export const THOROUGHNESS_DEFAULT: Thoroughness = 'normal';
@@ -273,6 +279,16 @@ export function clampLaundryInterval(n: number): number {
  *  is just the name half of that key. */
 export function normalizeItemName(name: string): string {
   return name.trim().toLowerCase();
+}
+
+/** A joined trip is only a stand-in until the real one arrives. Its date counts
+ *  changes from 0 instead of telling the time, and stays below this. The length,
+ *  types and packers go by that date, so whatever is done to a stand-in
+ *  meanwhile, it loses to the real trip. */
+const STAND_IN_DATES = 1_000_000;
+
+export function isStandIn(trip: Trip): boolean {
+  return !!trip.shareIdentity && trip.updatedAt < STAND_IN_DATES;
 }
 
 /** Items the user can see — tombstoned ones are gone. */
@@ -392,6 +408,24 @@ export function healFutureStamps(trip: Trip, cap: number): Trip {
     createdAt: clampTs(trip.createdAt),
     items,
   };
+}
+
+/** The newest stamp anywhere in a trip. The logical clock is moved past it, so
+ *  the next edit made here is dated after everything this phone has seen. The
+ *  packed stamps are read explicitly: they do NOT ride `updatedAt`. */
+export function latestStamp(trip: Trip): number {
+  let latest = Math.max(trip.updatedAt, trip.nameUpdatedAt ?? 0);
+  for (const it of trip.items) {
+    latest = Math.max(
+      latest,
+      it.updatedAt,
+      it.addedAt ?? 0,
+      it.packedUpdatedAt ?? 0,
+      it.packedAt ?? 0,
+      it.deletedAt ?? 0
+    );
+  }
+  return latest;
 }
 
 // ============================================================================
@@ -1052,7 +1086,7 @@ export function applyTripInfo(
     ? reviveNewlyInScope(existingItems, prevTypeIds, info.typeIds, opts)
     : existingItems;
   return {
-    name: info.name.trim() || 'Untitled trip',
+    name: info.name.trim() || DEFAULT_TRIP_NAME,
     duration,
     typeIds: info.typeIds,
     canDoLaundry: info.canDoLaundry,
@@ -1064,14 +1098,18 @@ export function applyTripInfo(
 
 /** Group items by category in CATEGORY_ORDER. Empty categories are omitted.
  *  Tombstoned items (`deletedAt != null`) are filtered out — they exist only
- *  so a delete survives a cross-device merge, never for display. */
+ *  so a delete survives a cross-device merge, never for display. A category
+ *  this version doesn't know (a partner may be on a later one) is shown under
+ *  Misc: the screen rebuilds the trip from these groups when a row is dragged,
+ *  so an item left out here would be deleted by it. */
 export function groupByCategory(items: TripItem[]): Array<{ category: Category; items: TripItem[] }> {
   const buckets = new Map<Category, TripItem[]>();
   for (const item of items) {
     if (item.deletedAt != null) continue;
-    const arr = buckets.get(item.category) ?? [];
+    const shownIn = CATEGORY_ORDER.includes(item.category) ? item.category : 'Misc';
+    const arr = buckets.get(shownIn) ?? [];
     arr.push(item);
-    buckets.set(item.category, arr);
+    buckets.set(shownIn, arr);
   }
   return CATEGORY_ORDER
     .filter((cat) => buckets.has(cat))

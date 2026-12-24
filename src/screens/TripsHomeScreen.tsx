@@ -16,6 +16,7 @@ import {
   ScrollView,
   Pressable,
   Alert,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Plus, Settings } from 'lucide-react-native';
@@ -39,8 +40,13 @@ import { makeStyles } from './tripsHome/styles';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'TripsHome'>;
 
+/** Above the largest ordinary iPhone text size (1.35), below the first
+ *  accessibility one (1.8). Android goes up to 2. */
+const BIG_TEXT = 1.5;
+
 export default function TripsHomeScreen({ navigation }: Props) {
   const { c } = useTheme();
+  const { fontScale } = useWindowDimensions();
   const s = makeStyles(c);
 
   const trips = useTripsStore((st) => st.trips);
@@ -122,44 +128,65 @@ export default function TripsHomeScreen({ navigation }: Props) {
 
   const isEmpty = trips.length === 0;
 
+  // At the accessibility text sizes the title and the button don't fit side by
+  // side, and a header that stays put would fill the screen. There the title
+  // takes its own line and the header scrolls away with the list.
+  const bigText = fontScale >= BIG_TEXT;
+  const header = (
+    <View style={[s.header, bigText && s.headerBig, bigText && !isEmpty && s.headerInList]}>
+      <Text style={[s.title, bigText && s.titleBig]} accessibilityRole="header">
+        {tr('home.title')}
+      </Text>
+      <Pressable
+        onPress={handleOpenSettings}
+        hitSlop={12}
+        style={({ pressed }) => [s.menuBtn, pressed && s.menuBtnPressed]}
+        accessibilityRole="button"
+        accessibilityLabel={tr('settings.title')}
+      >
+        <Settings size={22} color={c.fg} strokeWidth={1.5} />
+      </Pressable>
+    </View>
+  );
+
+  const empty = (
+    <View style={[s.emptyWrap, bigText && s.emptyWrapBig]}>
+      <Text style={s.emptyTitle} accessibilityRole="header">{tr('home.emptyTitle')}</Text>
+      <Text style={s.emptyHint}>{tr('home.emptyHint')}</Text>
+      <Pressable
+        onPress={handleNewTrip}
+        style={({ pressed }) => [s.primaryBtn, pressed && s.primaryBtnPressed]}
+        accessibilityRole="button"
+        accessibilityLabel={tr('home.newTrip')}
+      >
+        <Plus size={18} color={c.inkButtonText} strokeWidth={1.5} />
+        <Text style={s.primaryBtnLabel}>{tr('home.newTrip')}</Text>
+      </Pressable>
+    </View>
+  );
+
   return (
     <SafeAreaView style={s.safe} edges={['top', 'left', 'right']}>
-      <View style={s.header}>
-        <Text style={s.title} accessibilityRole="header">
-          {tr('home.title')}
-        </Text>
-        <Pressable
-          onPress={handleOpenSettings}
-          hitSlop={12}
-          style={({ pressed }) => [s.menuBtn, pressed && s.menuBtnPressed]}
-          accessibilityRole="button"
-          accessibilityLabel={tr('settings.title')}
-        >
-          <Settings size={22} color={c.fg} strokeWidth={1.5} />
-        </Pressable>
-      </View>
+      {!bigText && header}
+
+      {isEmpty && !bigText ? empty : null}
 
       {isEmpty ? (
-        <View style={s.emptyWrap}>
-          <Text style={s.emptyTitle} accessibilityRole="header">{tr('home.emptyTitle')}</Text>
-          <Text style={s.emptyHint}>{tr('home.emptyHint')}</Text>
-          <Pressable
-            onPress={handleNewTrip}
-            style={({ pressed }) => [s.primaryBtn, pressed && s.primaryBtnPressed]}
-            accessibilityRole="button"
-            accessibilityLabel={tr('home.newTrip')}
-          >
-            <Plus size={18} color={c.inkButtonText} strokeWidth={1.5} />
-            <Text style={s.primaryBtnLabel}>{tr('home.newTrip')}</Text>
-          </Pressable>
-        </View>
-      ) : null}
-
-      {isEmpty ? (
-        <FundingFooter onSupport={() => setTipVisible(true)} />
+        // At the largest sizes the empty state can be taller than the screen,
+        // so it scrolls, header included.
+        bigText ? (
+          <ScrollView testID="home-list" style={s.scroll} contentContainerStyle={{ flexGrow: 1 }}>
+            {header}
+            {empty}
+            <FundingFooter onSupport={() => setTipVisible(true)} />
+          </ScrollView>
+        ) : (
+          <FundingFooter onSupport={() => setTipVisible(true)} />
+        )
       ) : (
         <GestureDetector gesture={gesture}>
         <ScrollView
+          testID="home-list"
           style={s.scroll}
           contentContainerStyle={[s.scrollContent, { flexGrow: 1 }]}
           onScroll={pullToReveal ? onScrollJS : undefined}
@@ -169,6 +196,7 @@ export default function TripsHomeScreen({ navigation }: Props) {
           onLayout={onScrollViewLayout}
           onContentSizeChange={(_w, h) => onContentSizeChange(_w, h)}
         >
+          {bigText ? header : null}
           {trips.map((t) => (
             <TripCard
               key={t.id}

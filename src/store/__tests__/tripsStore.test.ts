@@ -142,13 +142,11 @@ describe('hydrate / repairIds', () => {
     expect(db.saveTrip).not.toHaveBeenCalled();
   });
 
-  it('with no duplicates, the changed set stays empty — nothing spurious is re-persisted', async () => {
-    // repairIds' `changed` accumulator must start EMPTY. A trip whose id is
-    // undefined is re-persisted only if `changed` wrongly began non-empty: a
-    // bogus seed element's `.id` (undefined) would land in the dirty set and
-    // match this trip. With an empty `changed`, hydrate re-persists nothing.
-    const clean = makeTrip('a', { id: undefined });
-    db.loadAllTrips.mockResolvedValue([clean]);
+  it('leaves out a trip with no id, and writes nothing in its place', async () => {
+    // Nothing can open, change or delete a trip it can't name, and the disk
+    // can't hold one (the id is its key), so this one is not a trip.
+    const clean = makeTrip('a');
+    db.loadAllTrips.mockResolvedValue([makeTrip('x', { id: undefined }), clean]);
     const store = loadStore();
     await store.getState().hydrate();
 
