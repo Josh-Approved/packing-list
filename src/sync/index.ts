@@ -37,14 +37,21 @@
  * (see ./clock.ts); `mergeRemoteTrip` folds the peer's timestamps in before
  * merging.
  *
+ * NOTHING RECEIVED IS TRUSTED. The transport checks the frame, ./validate.ts
+ * checks what was inside it, and `contained` keeps a failure in one message or
+ * one trip from touching any other trip, or the save that was about to follow.
+ *
  * NOT DEVICE-VERIFIED end-to-end (see transport.ts / crypto.ts headers).
  */
 
 import { useTripsStore } from '../store/trips';
+import { errorKind } from '../store/safety';
 import type { Trip } from '../data/trip';
 import { authorSeed, channelId, seal, open } from './crypto';
 import { logEvent, logWarn } from '../feedback/log';
+import { canSyncWith } from './share';
 import { DropBoxTransport } from './transport';
+import { receivedTrip } from './validate';
 import {
   markConnected,
   markDelivered,
@@ -113,8 +120,22 @@ interface Channel {
 const channels = new Map<string, Channel>();
 let unsub: (() => void) | null = null;
 
+/** The trip's key, if it has one that can work. */
 function sharedSecret(t: Trip): string | undefined {
-  return t.shareIdentity?.secret;
+  const secret = t.shareIdentity?.secret;
+  return canSyncWith(secret) ? secret : undefined;
+}
+
+/** Do one step of sync work so that a failure stays inside it. Every way in
+ *  from outside (a socket, a timer, the store, a screen) goes through here:
+ *  sync is best-effort and the next publish re-converges, but an error thrown
+ *  back at the store or a timer could stop a save or close the app. */
+function contained(step: string, work: () => void): void {
+  try {
+    work();
+  } catch (err) {
+    logWarn('sync', `${step} failed`, { error: errorKind(err) });
+  }
 }
 
 /** A short handle for a shared trip in the diagnostic log. NEVER the secret —
@@ -134,7 +155,7 @@ function ensureChannel(secret: string, deviceSalt: string): Channel {
   if (ch) return ch;
   const transport = makeTransport(
     channelId(secret),
-    (ct, at) => receive(secret, ct, at),
+    (ct, at) => contained('reading a message', () => receive(secret, ct, at)),
     () => onReconnect(secret),
     (openRelays) => {
       logEvent('sync', openRelays > 0 ? 'connected' : 'offline', {
@@ -191,16 +212,22 @@ function receive(secret: string, ct: string, at?: number): void {
       return;
     }
   }
-  const remote = obj as Trip;
+  const remote = receivedTrip(obj);
+  if (remote !== obj) logUnusable(secret);
   if (remote?.shareIdentity?.secret === secret) {
     // mergeRemoteTrip folds the remote clock in before merging (see clock.ts).
     logEvent('sync', 'received trip state', {
       ch: chTag(secret),
-      items: Array.isArray(remote.items) ? remote.items.length : 0,
+      items: remote.items.length,
     });
     useTripsStore.getState().mergeRemoteTrip(remote);
     markReceived(secret, heardAt);
   }
+}
+
+/** Some or all of a message was left out or repaired. Says so, never what. */
+function logUnusable(secret: string): void {
+  logWarn('sync', 'part of a message could not be used', { ch: chTag(secret) });
 }
 
 /** On (re)connect, both PUSH our current state (so a peer already online
@@ -208,8 +235,8 @@ function receive(secret: string, ct: string, at?: number): void {
  *  directions are needed: hello alone only fetches, so a device that reconnects
  *  while its partner is already online would never re-share its own state. */
 function onReconnect(secret: string): void {
-  forcePublish(secret);
-  sendHello(secret);
+  contained('sending a trip', () => forcePublish(secret));
+  contained('saying hello', () => sendHello(secret));
 }
 
 /** Announce ourselves so a peer re-publishes its current state. Debounced. */
@@ -259,7 +286,7 @@ function publish(secret: string, trip: Trip): void {
   const payload = JSON.stringify(trip);
   if (payload === ch.lastSent) return; // nothing changed since last send
   if (ch.timer) clearTimeout(ch.timer);
-  ch.timer = setTimeout(() => sendState(ch, secret, payload), 700);
+  ch.timer = setTimeout(() => contained('sending a trip', () => sendState(ch, secret, payload)), 700);
 }
 
 /** Force an immediate full exchange for one shared trip (the UI's manual
@@ -274,14 +301,14 @@ function reconcile(trips: Trip[]): void {
     const secret = sharedSecret(t);
     if (!secret) continue;
     live.add(secret);
-    publish(secret, t);
+    contained('sending a trip', () => publish(secret, t));
   }
   // Close channels for trips that are gone / no longer shared.
   for (const [secret, ch] of channels) {
     if (!live.has(secret)) {
       if (ch.timer) clearTimeout(ch.timer);
-      ch.transport.close();
       channels.delete(secret);
+      contained('closing a channel', () => ch.transport.close());
       dropStatus(secret);
     }
   }
@@ -305,7 +332,7 @@ export function flushSyncEngine(): void {
       clearTimeout(ch.timer);
       ch.timer = null;
     }
-    forcePublish(secret);
+    contained('sending a trip', () => forcePublish(secret));
   }
 }
 
@@ -316,7 +343,7 @@ export function stopSyncEngine(): void {
   }
   for (const ch of channels.values()) {
     if (ch.timer) clearTimeout(ch.timer);
-    ch.transport.close();
+    contained('closing a channel', () => ch.transport.close());
   }
   channels.clear();
 }

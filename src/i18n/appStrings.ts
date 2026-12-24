@@ -25,6 +25,9 @@ export const APP_STRINGS = {
     sendLink: 'Send link',
     scanInstead: 'Scan a code instead',
     shareA11y: 'Share this list with another device',
+    badLinkTitle: "This link doesn't work",
+    badLinkBody: 'Part of it may be missing. Ask the person who sent it to share the list again.',
+    badCode: "This code doesn't work. Ask the other person to show you their list's code again.",
   },
   home: {
     title: 'Packing list',
@@ -34,7 +37,7 @@ export const APP_STRINGS = {
     duplicate: 'Duplicate',
     renameTrip: 'Rename trip',
     deleteTitle: 'Delete "{name}"?',
-    deleteMessage: 'This trip and its items will be removed. This cannot be undone.',
+    deleteMessage: 'This trip and its items will be removed from this phone. If it\'s shared, other people keep their copy. This cannot be undone.',
     noItems: 'No items',
     packedProgress: '{packed} of {total} packed',
     cardA11y: '{name}, {duration} days, {packed} of {total} packed. Long press for options.',
@@ -151,9 +154,14 @@ export const APP_STRINGS = {
     couldntImportTitle: "Couldn't import",
     couldntImportMessage: 'Something went wrong reading that file.',
     notAnExport: "This file isn't a Packing List export.",
+    newerExport: 'This backup was made by a newer version of the app. Update Packing List and try again.',
+    emptyExport: "This export doesn't contain any trips.",
+    damagedExport: "This export is damaged and can't be imported.",
     importComplete: 'Import complete',
     addedTripsOne: 'Added {count} trip.',
     addedTripsOther: 'Added {count} trips.',
+    partlyRead: "Part of the file couldn't be read, so it was left out.",
+    sharedCopies: 'Shared trips come back as your own copy. To pack together again, open the trip\'s newest share link.',
   },
   // Extends the shell about namespace (support/feedback/review/privacy/source/oneLiner reused).
   about: {

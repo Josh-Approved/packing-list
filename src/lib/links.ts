@@ -20,7 +20,7 @@ export const TIP_JAR_ENABLED: boolean = true;
 export const FEEDBACK_EMAIL = 'feedback@joshapproved.com';
 export const REPO_URL = 'https://github.com/josh-approved/packing-list';
 export const PRIVACY_URL =
-  'https://github.com/josh-approved/packing-list/blob/master/PRIVACY.md';
+  'https://github.com/josh-approved/packing-list/blob/main/PRIVACY.md';
 export const STUDIO_URL = 'https://joshapproved.com';
 
 // Numeric App Store Connect app id — matches eas.json

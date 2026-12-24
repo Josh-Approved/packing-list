@@ -225,7 +225,7 @@ function collapseDuplicateNames(items: TripItem[]): TripItem[] {
 }
 
 /** The trip-level configuration that resolves by the whole-trip clock. */
-function headOf(t: Trip): string {
+export function headOf(t: Trip): string {
   return JSON.stringify([
     t.typeIds,
     t.duration,

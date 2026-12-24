@@ -15,11 +15,6 @@ import {
   LAUNDRY_DEFAULT_INTERVAL,
   THOROUGHNESS_DEFAULT,
   type Trip,
-  type TripItem,
-  type TripTypeId,
-  type Packer,
-  type Thoroughness,
-  type ShareIdentity,
 } from '../data/trip';
 
 let _db: Promise<SQLite.SQLiteDatabase> | null = null;
@@ -155,40 +150,55 @@ interface TripRow {
   updatedAt: number;
 }
 
-function rowToTrip(row: TripRow): Trip {
-  let shareIdentity: ShareIdentity | undefined;
-  if (row.shareIdentity) {
-    try {
-      shareIdentity = JSON.parse(row.shareIdentity) as ShareIdentity;
-    } catch {
-      shareIdentity = undefined;
-    }
+/** A saved value, or null when it is damaged. */
+function readJson(saved: string): unknown {
+  try {
+    return JSON.parse(saved);
+  } catch {
+    return null;
   }
+}
+
+/** A trip as it was saved. Not checked: see loadAllTrips. */
+function readRow(row: TripRow): unknown {
   return {
     id: row.id,
     name: row.name,
     // Legacy rows persisted before the name clock existed read back 0 → fall
-    // back to createdAt (the name was set at creation).
-    nameUpdatedAt: row.nameUpdatedAt || row.createdAt,
+    // back to createdAt (the name was set at creation). On a shared trip 0 is
+    // real: this phone joined it and still shows a stand-in name, which must
+    // keep losing to the one its owner gave it.
+    nameUpdatedAt: row.nameUpdatedAt || (row.shareIdentity ? 0 : row.createdAt),
     duration: row.duration,
-    typeIds: JSON.parse(row.typeIds) as TripTypeId[],
-    packers: JSON.parse(row.packers) as Packer[],
-    items: JSON.parse(row.items) as TripItem[],
+    typeIds: readJson(row.typeIds),
+    packers: readJson(row.packers),
+    items: readJson(row.items),
     canDoLaundry: row.canDoLaundry === 1,
     laundryIntervalDays: row.laundryIntervalDays || LAUNDRY_DEFAULT_INTERVAL,
-    thoroughness: (row.thoroughness as Thoroughness) || THOROUGHNESS_DEFAULT,
-    shareIdentity,
+    thoroughness: row.thoroughness || THOROUGHNESS_DEFAULT,
+    shareIdentity: row.shareIdentity ? readJson(row.shareIdentity) : undefined,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
 }
 
-export async function loadAllTrips(): Promise<Trip[]> {
+/** Every saved trip, as it was saved, latest first. One that was joined and
+ *  hasn't arrived yet is dated 0, so it goes by when it was joined. The rows
+ *  are NOT checked here: that is readSaved's job (./safety.ts), one at a time,
+ *  so that a damaged one can't hide the rest. */
+export async function loadAllTrips(): Promise<unknown[]> {
   const db = await getDb();
   const rows = await db.getAllAsync<TripRow>(
-    'SELECT * FROM trips ORDER BY updatedAt DESC'
+    'SELECT * FROM trips ORDER BY MAX(updatedAt, createdAt) DESC'
   );
-  return rows.map(rowToTrip);
+  return rows.map(readRow);
+}
+
+/** The id of every saved trip, including any that can't be read. */
+export async function savedTripIds(): Promise<string[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ id: string }>('SELECT id FROM trips');
+  return rows.map((r) => r.id);
 }
 
 export async function saveTrip(trip: Trip): Promise<void> {

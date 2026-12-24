@@ -17,9 +17,10 @@
  */
 import { LogicalClock } from '../clock';
 import { mergeTrip } from '../merge';
+import { receivedTrip } from '../validate';
 import type { TripItem, Trip } from '../../data/trip';
 
-const SECRET = 'sim-secret';
+const SECRET = 'Q'.repeat(43) + '='; // 32 bytes in base64, like every real one
 
 /** Deterministic PRNG (mulberry32) — seeded so failures are replayable. */
 function rng(seed: number) {
@@ -143,6 +144,8 @@ class SimDevice {
   }
 
   receive(remote: Trip): void {
+    // The incoming check must leave alone everything the app itself makes.
+    if (receivedTrip(remote) !== remote) throw new Error('the incoming check changed a healthy trip');
     let max = Math.max(remote.updatedAt, remote.nameUpdatedAt);
     for (const it of remote.items) {
       max = Math.max(max, it.updatedAt, it.addedAt, it.deletedAt ?? 0);

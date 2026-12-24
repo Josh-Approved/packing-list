@@ -52,7 +52,8 @@
         }
       ],
       "expo-status-bar",
-      "./plugins/withAndroidLocaleConfig"
+      "./plugins/withAndroidLocaleConfig",
+      "./plugins/withFreshLaunchLink"
     ],
     "extra": {
       "eas": {
@@ -63,6 +64,7 @@
       "policy": "appVersion"
     },
     "updates": {
+      "enabled": false,
       "url": "https://u.expo.dev/e06be526-70b4-4356-ab60-ec563f1f63c8"
     }
   }

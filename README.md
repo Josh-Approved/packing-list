@@ -12,7 +12,9 @@ Anyone who packs more than once a year and is tired of either over-packing or fo
 
 ## How to get it
 
-Get it on the [App Store](https://apps.apple.com/app/id6770051644), or run it locally.
+Get it on the [App Store](https://apps.apple.com/app/id6770051644) and [Google Play](https://play.google.com/store/apps/details?id=com.joshapproved.packinglist), no account, nothing to sign up for. One link picks the right store for your phone: [joshapproved.com/apps/packing-list](https://joshapproved.com/apps/packing-list).
+
+Or run it locally, see below.
 
 ## Run it locally
 
@@ -20,14 +22,22 @@ Get it on the [App Store](https://apps.apple.com/app/id6770051644), or run it lo
 git clone https://github.com/josh-approved/packing-list.git
 cd packing-list
 npm install
-npm run ios        # or: npx expo start
+npm run ios        # or: npm run android, or: npx expo start
 ```
 
-Requires Node, the Expo tooling, and Xcode for the iOS simulator.
+Requires Node and the Expo tooling (plus Xcode for the iOS simulator, or Android Studio for the Android emulator).
 
 ## Privacy
 
-Your data stays with you: no accounts, no tracking, no analytics, and none of it is collected. See [PRIVACY.md](PRIVACY.md).
+We never see your trips. When you share a trip, changes pass between your phones end-to-end encrypted, through free public infrastructure we don't run and can't read. Anyone who has the trip's link can see and change it, packers' names included. No accounts, no ads, and we don't track what you do.
+
+Three things to know:
+
+- **Keep files exported from version 1.0.15 or earlier private.** Whoever has one can also open the shared trips in it and change them, even after you update the app. [PRIVACY.md](PRIVACY.md#files-you-export) says what you can do.
+- **Version 1.0.15 and earlier check for updates each time they start.** That goes to Expo, which makes the update tool, with a random ID for your copy of the app and, if the last start failed, part of the error message. Later versions don't contact Expo.
+- **On Android, scanning a share code uses Google's scanner.** The picture stays on your phone, but the scanner tells Google your phone model, a random ID and how well it's working.
+
+[PRIVACY.md](PRIVACY.md) has the rest, including the other companies involved.
 
 ## License
 

@@ -52,9 +52,10 @@ import { t } from '../i18n';
 import { AboutRow } from '../components/AboutRow';
 import { LanguageSetting } from '../components/LanguageSetting';
 import { Wordmark } from '../components/Wordmark';
+import { savedTripIds } from '../store/db';
 import { useTripsStore } from '../store/trips';
 import { useSettingsStore } from '../store/settings';
-import { serializeTrips, parseTransfer, TransferError } from '../lib/transfer';
+import { serializeTrips, parseTransfer, TransferError, MAX_FILE_BYTES } from '../lib/transfer';
 import {
   TIP_JAR_ENABLED,
   openReview,
@@ -134,30 +135,29 @@ export default function SettingsScreen({ navigation }: Props) {
       if (result.canceled) return;
       const asset = result.assets[0];
       if (!asset) return;
-      const text = await new File(asset.uri).text();
-      let imported;
-      try {
-        imported = parseTransfer(text);
-      } catch (e) {
-        const msg =
-          e instanceof TransferError
-            ? e.message
-            : t('settings.notAnExport');
-        Alert.alert(t('settings.couldntImportTitle'), msg);
-        return;
-      }
-      const n = importTrips(imported);
+      const file = new File(asset.uri);
+      if (file.size > MAX_FILE_BYTES) throw new Error('too large');
+      const imported = parseTransfer(await file.text());
+      // A trip that is still shared here has nothing to rejoin.
+      const stillShared = new Set(trips.filter((x) => x.shareIdentity).map((x) => x.id));
+      const toRejoin = [...imported.shared].some((id) => !stillShared.has(id));
+      const n = importTrips(imported.trips, imported.shared, await savedTripIds());
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      Alert.alert(
-        t('settings.importComplete'),
+      const lines = [
         n === 1
           ? t('settings.addedTripsOne', { count: n })
-          : t('settings.addedTripsOther', { count: n })
+          : t('settings.addedTripsOther', { count: n }),
+      ];
+      if (imported.leftOut) lines.push(t('settings.partlyRead'));
+      if (toRejoin) lines.push(t('settings.sharedCopies'));
+      Alert.alert(t('settings.importComplete'), lines.join('\n\n'));
+    } catch (e) {
+      Alert.alert(
+        t('settings.couldntImportTitle'),
+        e instanceof TransferError ? e.message : t('settings.couldntImportMessage')
       );
-    } catch {
-      Alert.alert(t('settings.couldntImportTitle'), t('settings.couldntImportMessage'));
     }
-  }, [importTrips]);
+  }, [importTrips, trips]);
 
   return (
     <SafeAreaView style={s.safe} edges={['top', 'left', 'right']}>

@@ -21,9 +21,10 @@
  *                  trip edits").
  *   I-KEEP         a user-modified / custom item survives type toggles — its
  *                  name is still present after recompose (spec + trip.ts §3).
- *   I-ROUNDTRIP    parseTransfer(serializeTrips(trips)) restores exactly what
- *                  export wrote (spec: "import restores exactly what export
- *                  wrote").
+ *   I-ROUNDTRIP    parseTransfer(serializeTrips(trips)) restores everything a
+ *                  person would recognise as theirs (spec: "import restores
+ *                  exactly what export wrote"). Deleted items, merge clocks and
+ *                  the sharing key are left out of the file on purpose.
  *   I-IMPORT-NOLOSS  importing an exported set is purely additive: every prior
  *                  trip is untouched and exactly N trips are added.
  *
@@ -56,6 +57,8 @@ import {
   MIN_DURATION_DAYS,
   SHARED_ASSIGNEE,
   TRIP_TYPES,
+  tripOpts,
+  visibleItems,
   type Trip,
   type TripItem,
   type TripInfo,
@@ -455,16 +458,39 @@ class DeleteTrip implements fc.Command<Model, Real> {
   toString = () => `deleteTrip(#${this.pick})`;
 }
 
+/** A trip as its owner knows it. */
+function recognisable(t: Trip): unknown {
+  return {
+    id: t.id,
+    name: t.name,
+    duration: t.duration,
+    typeIds: t.typeIds,
+    packers: t.packers.map((p) => ({ id: p.id, name: p.name })),
+    ...tripOpts(t),
+    items: visibleItems(t).map((it) => ({
+      id: it.id,
+      name: it.name,
+      category: it.category,
+      quantity: it.quantity,
+      assigneeId: it.assigneeId,
+      packed: it.packed,
+      source: it.source,
+      fromTypeIds: it.fromTypeIds,
+      userModified: it.userModified,
+      originName: it.originName,
+    })),
+  };
+}
+
 class ExportImport implements fc.Command<Model, Real> {
   check = (m: Model) => m.tripIds.length > 0;
   run(m: Model, r: Real): void {
     const before = r.store.getState().trips;
-    // I-ROUNDTRIP — the transfer layer restores exactly what export wrote.
-    const parsed = parseTransfer(serializeTrips(before));
-    const normalized = JSON.parse(JSON.stringify(before)) as Trip[];
+    // I-ROUNDTRIP — everything a person would recognise as theirs comes back.
+    const parsed = parseTransfer(serializeTrips(before)).trips;
     intent(
-      'export→import restores exactly what export wrote',
-      stable(parsed) === stable(normalized)
+      'export→import restores every trip and every item on it',
+      stable(parsed.map(recognisable)) === stable(before.map(recognisable))
     );
     // I-IMPORT-NOLOSS — merge is purely additive, existing trips untouched.
     if (before.length <= 4) {

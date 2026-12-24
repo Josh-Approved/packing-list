@@ -1,0 +1,856 @@
+{
+  "app": "packing-list",
+  "schema": 1,
+  "exportedAt": 1760002100000,
+  "trips": [
+    {
+      "id": "tmgj7t3q8-4-t7ghfv",
+      "name": "Shared trip",
+      "nameUpdatedAt": 0,
+      "duration": 3,
+      "typeIds": [],
+      "packers": [
+        {
+          "id": "me",
+          "name": "Me"
+        }
+      ],
+      "items": [],
+      "canDoLaundry": false,
+      "laundryIntervalDays": 4,
+      "thoroughness": "normal",
+      "shareIdentity": {
+        "secret": "QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ=",
+        "createdAt": 1760002100003
+      },
+      "createdAt": 1760002100003,
+      "updatedAt": 1760002100003
+    },
+    {
+      "id": "tmgj7t3q8-3-7nioxr",
+      "name": "Greece (copy)",
+      "duration": 58,
+      "typeIds": [
+        "urban",
+        "cold",
+        "hiking"
+      ],
+      "canDoLaundry": true,
+      "laundryIntervalDays": 13,
+      "thoroughness": "minimalist",
+      "items": [
+        {
+          "id": "cmgj6lldc-2-v5v82c",
+          "name": "Kite",
+          "category": "Toiletries",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "custom",
+          "addedAt": 1760002100001,
+          "updatedAt": 1760002100001,
+          "userModified": false
+        },
+        {
+          "id": "gen-walking shoes",
+          "name": "Hat 2",
+          "category": "Misc",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "custom",
+          "originName": "walking shoes",
+          "addedAt": 1760002100001,
+          "updatedAt": 1760002100001,
+          "userModified": false
+        },
+        {
+          "id": "gen-day bag",
+          "name": "Day bag",
+          "category": "Gear",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "urban"
+          ],
+          "originName": "day bag",
+          "addedAt": 1760002100001,
+          "updatedAt": 1760002100001
+        },
+        {
+          "id": "gen-heavy jacket",
+          "name": "Heavy jacket",
+          "category": "Clothing",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "cold"
+          ],
+          "originName": "heavy jacket",
+          "addedAt": 1760002100001,
+          "updatedAt": 1760002100001
+        },
+        {
+          "id": "gen-thermal base layers",
+          "name": "Thermal base layers",
+          "category": "Clothing",
+          "quantity": 2,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "cold"
+          ],
+          "originName": "thermal base layers",
+          "addedAt": 1760002100001,
+          "updatedAt": 1760002100001
+        },
+        {
+          "id": "gen-wool socks",
+          "name": "Wool socks",
+          "category": "Toiletries",
+          "quantity": 3,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "custom",
+          "originName": "wool socks",
+          "addedAt": 1760002100001,
+          "updatedAt": 1760002100001,
+          "userModified": false
+        },
+        {
+          "id": "gen-water bottle",
+          "name": "Water bottle",
+          "category": "Gear",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "hiking"
+          ],
+          "originName": "water bottle",
+          "addedAt": 1760002100001,
+          "updatedAt": 1760002100001
+        },
+        {
+          "id": "gen-hiking boots",
+          "name": "Hiking boots",
+          "category": "Gear",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "hiking"
+          ],
+          "originName": "hiking boots",
+          "addedAt": 1760002100001,
+          "updatedAt": 1760002100001
+        },
+        {
+          "id": "gen-hiking socks",
+          "name": "Hiking socks",
+          "category": "Clothing",
+          "quantity": 5,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "hiking"
+          ],
+          "originName": "hiking socks",
+          "addedAt": 1760002100001,
+          "updatedAt": 1760002100001
+        },
+        {
+          "id": "gen-daypack",
+          "name": "Daypack",
+          "category": "Gear",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "hiking"
+          ],
+          "originName": "daypack",
+          "addedAt": 1760002100001,
+          "updatedAt": 1760002100001
+        }
+      ],
+      "nameUpdatedAt": 1760002100001,
+      "packers": [
+        {
+          "id": "pfz4ifb",
+          "name": "Maya"
+        },
+        {
+          "id": "p5ki640",
+          "name": "Sam"
+        },
+        {
+          "id": "pf7o6ez",
+          "name": "Sam"
+        },
+        {
+          "id": "peqim31",
+          "name": "Zoë"
+        },
+        {
+          "id": "pc7prno",
+          "name": "Maya"
+        }
+      ],
+      "createdAt": 1760002100001,
+      "updatedAt": 1760002100001
+    },
+    {
+      "id": "tmgj6k3cw-1-mrrz2y",
+      "name": "Greece",
+      "duration": 58,
+      "typeIds": [
+        "urban",
+        "cold",
+        "hiking"
+      ],
+      "canDoLaundry": true,
+      "laundryIntervalDays": 13,
+      "thoroughness": "minimalist",
+      "items": [
+        {
+          "id": "cmgj6lldc-2-v5v82c",
+          "name": "Kite",
+          "category": "Toiletries",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "custom",
+          "addedAt": 1760000070000,
+          "updatedAt": 1760001190000,
+          "userModified": false
+        },
+        {
+          "id": "gen-walking shoes",
+          "name": "Hat 2",
+          "category": "Misc",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": true,
+          "source": "custom",
+          "originName": "walking shoes",
+          "addedAt": 1760000140000,
+          "updatedAt": 1760001680007,
+          "packedAt": 1760000630000,
+          "packedUpdatedAt": 1760000630000,
+          "userModified": false
+        },
+        {
+          "id": "gen-day bag",
+          "name": "Day bag",
+          "category": "Gear",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": true,
+          "source": "generated",
+          "fromTypeIds": [
+            "urban"
+          ],
+          "originName": "day bag",
+          "addedAt": 1760000140001,
+          "updatedAt": 1760000140001,
+          "packedAt": 1760001260000,
+          "packedUpdatedAt": 1760001260000
+        },
+        {
+          "id": "gen-heavy jacket",
+          "name": "Heavy jacket",
+          "category": "Clothing",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": true,
+          "source": "generated",
+          "fromTypeIds": [
+            "cold"
+          ],
+          "originName": "heavy jacket",
+          "addedAt": 1760000420013,
+          "updatedAt": 1760000420013,
+          "packedAt": 1760002100000,
+          "packedUpdatedAt": 1760002100000
+        },
+        {
+          "id": "gen-thermal base layers",
+          "name": "Thermal base layers",
+          "category": "Clothing",
+          "quantity": 2,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "cold"
+          ],
+          "originName": "thermal base layers",
+          "addedAt": 1760000420014,
+          "updatedAt": 1760000420014
+        },
+        {
+          "id": "gen-wool socks",
+          "name": "Wool socks",
+          "category": "Toiletries",
+          "quantity": 3,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "custom",
+          "originName": "wool socks",
+          "addedAt": 1760000420015,
+          "updatedAt": 1760001680007,
+          "userModified": false
+        },
+        {
+          "id": "gen-evening shoes",
+          "name": "Evening shoes",
+          "category": "Clothing",
+          "quantity": 7,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "custom",
+          "originName": "evening shoes",
+          "addedAt": 1760000140010,
+          "updatedAt": 1760001120000,
+          "userModified": false,
+          "deletedAt": 1760001120000
+        },
+        {
+          "id": "gen-water bottle",
+          "name": "Water bottle",
+          "category": "Gear",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "hiking"
+          ],
+          "originName": "water bottle",
+          "addedAt": 1760000140003,
+          "updatedAt": 1760001820014
+        },
+        {
+          "id": "gen-hiking boots",
+          "name": "Hiking boots",
+          "category": "Gear",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "hiking"
+          ],
+          "originName": "hiking boots",
+          "addedAt": 1760001820010,
+          "updatedAt": 1760001820010
+        },
+        {
+          "id": "gen-hiking socks",
+          "name": "Hiking socks",
+          "category": "Clothing",
+          "quantity": 5,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "hiking"
+          ],
+          "originName": "hiking socks",
+          "addedAt": 1760001820011,
+          "updatedAt": 1760001820011
+        },
+        {
+          "id": "gen-daypack",
+          "name": "Daypack",
+          "category": "Gear",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "hiking"
+          ],
+          "originName": "daypack",
+          "addedAt": 1760001820013,
+          "updatedAt": 1760001820013
+        },
+        {
+          "id": "gen-workout shirt",
+          "name": "Workout shirt",
+          "category": "Clothing",
+          "quantity": 13,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "gym"
+          ],
+          "originName": "workout shirt",
+          "addedAt": 1760001750007,
+          "updatedAt": 1760001960009,
+          "deletedAt": 1760001960009
+        },
+        {
+          "id": "gen-workout shorts",
+          "name": "Workout shorts",
+          "category": "Clothing",
+          "quantity": 7,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "gym"
+          ],
+          "originName": "workout shorts",
+          "addedAt": 1760001750008,
+          "updatedAt": 1760001960009,
+          "deletedAt": 1760001960009
+        },
+        {
+          "id": "gen-running shoes",
+          "name": "Running shoes",
+          "category": "Clothing",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "gym"
+          ],
+          "originName": "running shoes",
+          "addedAt": 1760001750009,
+          "updatedAt": 1760001960009,
+          "deletedAt": 1760001960009
+        },
+        {
+          "id": "gen-passport",
+          "name": "Passport",
+          "category": "Documents",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "international"
+          ],
+          "originName": "passport",
+          "addedAt": 1760000700005,
+          "updatedAt": 1760001890012,
+          "deletedAt": 1760001890012
+        },
+        {
+          "id": "gen-travel adapter",
+          "name": "Travel adapter",
+          "category": "Electronics",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "international"
+          ],
+          "originName": "travel adapter",
+          "addedAt": 1760000700006,
+          "updatedAt": 1760001890012,
+          "deletedAt": 1760001890012
+        },
+        {
+          "id": "gen-portable charger",
+          "name": "Portable charger",
+          "category": "Electronics",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": true,
+          "source": "generated",
+          "fromTypeIds": [
+            "urban"
+          ],
+          "originName": "portable charger",
+          "addedAt": 1760000140002,
+          "updatedAt": 1760000560005,
+          "packedAt": 1760000350000,
+          "packedUpdatedAt": 1760000350000,
+          "deletedAt": 1760000560005
+        },
+        {
+          "id": "gen-light jacket",
+          "name": "Light jacket",
+          "category": "Clothing",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "urban"
+          ],
+          "originName": "light jacket",
+          "addedAt": 1760000140004,
+          "updatedAt": 1760000560005,
+          "deletedAt": 1760000560005
+        },
+        {
+          "id": "gen-casual outfits",
+          "name": "Casual outfits",
+          "category": "Clothing",
+          "quantity": 7,
+          "assigneeId": "shared",
+          "packed": true,
+          "source": "generated",
+          "fromTypeIds": [
+            "urban"
+          ],
+          "originName": "casual outfits",
+          "addedAt": 1760000140005,
+          "updatedAt": 1760000560005,
+          "packedAt": 1760000210000,
+          "packedUpdatedAt": 1760000210000,
+          "deletedAt": 1760000560005
+        },
+        {
+          "id": "gen-offline maps",
+          "name": "Offline maps",
+          "category": "Misc",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "urban"
+          ],
+          "originName": "offline maps",
+          "addedAt": 1760000140006,
+          "updatedAt": 1760000560005,
+          "deletedAt": 1760000560005
+        },
+        {
+          "id": "gen-umbrella",
+          "name": "Umbrella",
+          "category": "Gear",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "urban"
+          ],
+          "originName": "umbrella",
+          "addedAt": 1760000140007,
+          "updatedAt": 1760000560005,
+          "deletedAt": 1760000560005
+        },
+        {
+          "id": "gen-anti-theft bag",
+          "name": "Anti-theft bag",
+          "category": "Gear",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "urban"
+          ],
+          "originName": "anti-theft bag",
+          "addedAt": 1760000140008,
+          "updatedAt": 1760000560005,
+          "deletedAt": 1760000560005
+        },
+        {
+          "id": "gen-transit card",
+          "name": "Transit card",
+          "category": "Documents",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "urban"
+          ],
+          "originName": "transit card",
+          "addedAt": 1760000140009,
+          "updatedAt": 1760000560005,
+          "deletedAt": 1760000560005
+        },
+        {
+          "id": "gen-crossbody wallet",
+          "name": "Crossbody wallet",
+          "category": "Accessories",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "urban"
+          ],
+          "originName": "crossbody wallet",
+          "addedAt": 1760000140011,
+          "updatedAt": 1760000560005,
+          "deletedAt": 1760000560005
+        },
+        {
+          "id": "gen-refillable coffee cup",
+          "name": "Refillable coffee cup",
+          "category": "Gear",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "urban"
+          ],
+          "originName": "refillable coffee cup",
+          "addedAt": 1760000140012,
+          "updatedAt": 1760000560005,
+          "deletedAt": 1760000560005
+        },
+        {
+          "id": "gen-gloves",
+          "name": "Gloves",
+          "category": "Accessories",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "cold"
+          ],
+          "originName": "gloves",
+          "addedAt": 1760000420016,
+          "updatedAt": 1760000560005,
+          "deletedAt": 1760000560005
+        },
+        {
+          "id": "gen-beanie",
+          "name": "Beanie",
+          "category": "Accessories",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "cold"
+          ],
+          "originName": "beanie",
+          "addedAt": 1760000420017,
+          "updatedAt": 1760000560005,
+          "deletedAt": 1760000560005
+        },
+        {
+          "id": "gen-scarf",
+          "name": "Scarf",
+          "category": "Accessories",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "cold"
+          ],
+          "originName": "scarf",
+          "addedAt": 1760000420018,
+          "updatedAt": 1760000560005,
+          "deletedAt": 1760000560005
+        },
+        {
+          "id": "gen-sweater",
+          "name": "Sweater",
+          "category": "Clothing",
+          "quantity": 2,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "cold"
+          ],
+          "originName": "sweater",
+          "addedAt": 1760000420019,
+          "updatedAt": 1760000560005,
+          "deletedAt": 1760000560005
+        },
+        {
+          "id": "gen-insulated boots",
+          "name": "Insulated boots",
+          "category": "Clothing",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "cold"
+          ],
+          "originName": "insulated boots",
+          "addedAt": 1760000420020,
+          "updatedAt": 1760000560005,
+          "deletedAt": 1760000560005
+        },
+        {
+          "id": "gen-long underwear",
+          "name": "Long underwear",
+          "category": "Clothing",
+          "quantity": 2,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "cold"
+          ],
+          "originName": "long underwear",
+          "addedAt": 1760000420021,
+          "updatedAt": 1760000560005,
+          "deletedAt": 1760000560005
+        },
+        {
+          "id": "gen-hand warmers",
+          "name": "Hand warmers",
+          "category": "Gear",
+          "quantity": 4,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "cold"
+          ],
+          "originName": "hand warmers",
+          "addedAt": 1760000420022,
+          "updatedAt": 1760000560005,
+          "deletedAt": 1760000560005
+        },
+        {
+          "id": "gen-lip balm",
+          "name": "Lip balm",
+          "category": "Toiletries",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "cold"
+          ],
+          "originName": "lip balm",
+          "addedAt": 1760000420023,
+          "updatedAt": 1760000560005,
+          "deletedAt": 1760000560005
+        },
+        {
+          "id": "gen-heavy moisturizer",
+          "name": "Heavy moisturizer",
+          "category": "Toiletries",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "cold"
+          ],
+          "originName": "heavy moisturizer",
+          "addedAt": 1760000420024,
+          "updatedAt": 1760000560005,
+          "deletedAt": 1760000560005
+        },
+        {
+          "id": "gen-ear muffs",
+          "name": "Ear muffs",
+          "category": "Accessories",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "cold"
+          ],
+          "originName": "ear muffs",
+          "addedAt": 1760000420025,
+          "updatedAt": 1760000560005,
+          "deletedAt": 1760000560005
+        },
+        {
+          "id": "gen-snow pants",
+          "name": "Snow pants",
+          "category": "Clothing",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "cold"
+          ],
+          "originName": "snow pants",
+          "addedAt": 1760000420026,
+          "updatedAt": 1760000560005,
+          "deletedAt": 1760000560005
+        },
+        {
+          "id": "gen-balaclava",
+          "name": "Balaclava",
+          "category": "Accessories",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "cold"
+          ],
+          "originName": "balaclava",
+          "addedAt": 1760000420027,
+          "updatedAt": 1760000560005,
+          "deletedAt": 1760000560005
+        },
+        {
+          "id": "gen-thermos",
+          "name": "Thermos",
+          "category": "Gear",
+          "quantity": 1,
+          "assigneeId": "shared",
+          "packed": false,
+          "source": "generated",
+          "fromTypeIds": [
+            "cold"
+          ],
+          "originName": "thermos",
+          "addedAt": 1760000420028,
+          "updatedAt": 1760000560005,
+          "deletedAt": 1760000560005
+        }
+      ],
+      "nameUpdatedAt": 1760000910000,
+      "packers": [
+        {
+          "id": "pfz4ifb",
+          "name": "Maya"
+        },
+        {
+          "id": "p5ki640",
+          "name": "Sam"
+        },
+        {
+          "id": "pf7o6ez",
+          "name": "Sam"
+        },
+        {
+          "id": "peqim31",
+          "name": "Zoë"
+        },
+        {
+          "id": "pc7prno",
+          "name": "Maya"
+        }
+      ],
+      "createdAt": 1760000000000,
+      "updatedAt": 1760002100002,
+      "shareIdentity": {
+        "secret": "97o1epZBWBy0g8Qx9tm5B4i7a8P9eVhNxOKnYfQk7rY=",
+        "createdAt": 1760002100000
+      }
+    }
+  ]
+}
