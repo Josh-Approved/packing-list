@@ -1105,6 +1105,58 @@ export function applyTripInfo(
   };
 }
 
+/**
+ * Save the Trip information screen onto the trip as it is NOW. The screen edits
+ * a draft copied when it opened, and a partner's changes can arrive while it is
+ * open, so only what the person changed (`draft` against `opened`) is written;
+ * everything else keeps the trip's current value. A save that changes nothing
+ * returns the same trip, which the store leaves undated.
+ */
+export function saveTripInfo(
+  trip: Trip,
+  opened: TripInfo,
+  draft: TripInfo,
+  gender: GenderPref = 'unspecified'
+): Trip {
+  const o = tripOpts(trip);
+  const pick = <K extends keyof TripInfo>(key: K, now: TripInfo[K]): TripInfo[K] =>
+    draft[key] === opened[key] ? now : draft[key];
+  const turnedOff = opened.typeIds.filter((id) => !draft.typeIds.includes(id));
+  const turnedOn = draft.typeIds.filter((id) => !opened.typeIds.includes(id));
+  const info: TripInfo = {
+    name: pick('name', trip.name),
+    duration: pick('duration', trip.duration),
+    typeIds: Array.from(
+      new Set([...trip.typeIds.filter((id) => !turnedOff.includes(id)), ...turnedOn])
+    ),
+    canDoLaundry: pick('canDoLaundry', o.canDoLaundry),
+    laundryIntervalDays: pick('laundryIntervalDays', o.laundryIntervalDays),
+    thoroughness: pick('thoroughness', o.thoroughness),
+  };
+  const next = applyTripInfo(info, trip.items, gender, trip.typeIds);
+  const same =
+    next.name === trip.name &&
+    next.duration === trip.duration &&
+    next.typeIds.join() === trip.typeIds.join() &&
+    next.canDoLaundry === o.canDoLaundry &&
+    next.laundryIntervalDays === o.laundryIntervalDays &&
+    next.thoroughness === o.thoroughness &&
+    next.items.length === trip.items.length &&
+    next.items.every((it, i) => {
+      const was = trip.items[i];
+      return (
+        was !== undefined &&
+        it.id === was.id &&
+        it.name === was.name &&
+        it.quantity === was.quantity &&
+        it.category === was.category &&
+        it.source === was.source &&
+        it.deletedAt === was.deletedAt
+      );
+    });
+  return same ? trip : { ...trip, ...next };
+}
+
 /** Group items by category in CATEGORY_ORDER. Empty categories are omitted.
  *  Tombstoned items (`deletedAt != null`) are filtered out — they exist only
  *  so a delete survives a cross-device merge, never for display. A category

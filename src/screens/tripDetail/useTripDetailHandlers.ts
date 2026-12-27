@@ -39,6 +39,7 @@ export function useTripDetailHandlers(
   // Tapping an item's name starts edit; submit/blur commits.
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
+  const nameAtStart = useRef('');
 
   // Inline-rename keyboard fix. The editing TextInput lives inside a nested
   // reorderable list whose ScrollViewContainer doesn't self-scroll a focused
@@ -117,7 +118,7 @@ export function useTripDetailHandlers(
                 updateTrip(tripId, (t) => ({
                   ...t,
                   packers: t.packers.map((p) =>
-                    p.id === packer.id ? { ...p, name } : p
+                    p.id === packer.id && name !== packer.name ? { ...p, name } : p
                   ),
                 })),
             }),
@@ -206,6 +207,7 @@ export function useTripDetailHandlers(
   const handleStartEditItem = useCallback((it: TripItem) => {
     setEditingItemId(it.id);
     setEditingName(it.name);
+    nameAtStart.current = it.name;
   }, []);
 
   const handleFinishEditItem = useCallback(() => {
@@ -216,7 +218,10 @@ export function useTripDetailHandlers(
       updateTrip(tripId, (t) => ({
         ...t,
         items: t.items.map((it) =>
-          it.id === targetId ? { ...it, name: trimmed, userModified: true } : it
+          // Left as it was: keep a rename that arrived while the field was open.
+          it.id === targetId && !(trimmed === nameAtStart.current && it.name !== trimmed)
+            ? { ...it, name: trimmed, userModified: true }
+            : it
         ),
       }));
     }

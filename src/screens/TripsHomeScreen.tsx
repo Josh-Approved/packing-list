@@ -95,7 +95,8 @@ export default function TripsHomeScreen({ navigation }: Props) {
               initialValue: trip.name,
               selectAll: true,
               onSubmit: (name) =>
-                updateTrip(trip.id, (t) => ({ ...t, name })),
+                // Submitted as it was: keep a rename that arrived meanwhile.
+                updateTrip(trip.id, (t) => (name === trip.name ? t : { ...t, name })),
             }),
         },
         {
