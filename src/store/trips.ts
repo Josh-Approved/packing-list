@@ -391,7 +391,10 @@ export const useTripsStore = create<TripsState>()((set, get) => ({
     set((s) => ({
       trips: s.trips.map((t) => {
         if (t.id !== id) return t;
-        updated = stampTripUpdate(t, fn(t));
+        const next = fn(t);
+        // Handed back as it was: nothing to date, save or send.
+        if (next === t) return t;
+        updated = stampTripUpdate(t, next);
         return updated;
       }),
     }));

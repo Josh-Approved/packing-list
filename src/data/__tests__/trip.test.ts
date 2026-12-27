@@ -285,6 +285,47 @@ describe('applyTypeToggle / applyDurationChange', () => {
   });
 });
 
+describe('a list made with another gender preference', () => {
+  const info = {
+    name: 'Lisbon', duration: 4, typeIds: ['essentials' as const],
+    canDoLaundry: false, laundryIntervalDays: 7, thoroughness: 'normal' as const,
+  };
+  const made = () =>
+    applyTripInfo(info, [], 'female').items.map((i) => ({ ...i, packed: true }));
+
+  it.each(['unspecified', 'male'] as const)('saving trip information as %s keeps every item, still packed', (pref) => {
+    const before = made();
+    expect(byName(before, 'Bras')).toBeDefined();
+    for (const change of [{}, { name: 'Porto' }, { duration: 9 }, { thoroughness: 'thorough' as const }]) {
+      const after = applyTripInfo({ ...info, ...change }, before, pref, info.typeIds).items;
+      for (const it of before) {
+        expect(after.find((x) => x.id === it.id)).toMatchObject({ name: it.name, packed: true });
+      }
+    }
+  });
+
+  it('changing the length or adding a type keeps them too', () => {
+    const trip = { ...info, items: made() };
+    expect(byName(applyDurationChange(trip, 9, 'male'), 'Bras')).toBeDefined();
+    expect(byName(applyTypeToggle(trip, 'beach', 'male').items, 'Bras')).toBeDefined();
+  });
+
+  it('a deleted one stays deleted', () => {
+    const items = made().map((i) => (i.name === 'Bras' ? { ...i, deletedAt: 500 } : i));
+    const after = applyTripInfo(info, items, 'male', info.typeIds).items;
+    expect(after.filter((i) => i.name === 'Bras').map((i) => i.deletedAt)).toEqual([500]);
+  });
+
+  it('turning the type off removes them, and back on brings them back', () => {
+    const off = applyTypeToggle({ ...info, items: made() }, 'essentials', 'male');
+    expect(byName(off.items, 'Bras')).toBeUndefined();
+    // The store keeps what the type took with it as deletions.
+    const dead = made().map((i) => ({ ...i, deletedAt: 500 }));
+    const on = applyTypeToggle({ ...info, typeIds: off.typeIds, items: dead }, 'essentials', 'male');
+    expect(visibleItems({ items: on.items }).some((i) => i.name === 'Bras')).toBe(true);
+  });
+});
+
 describe('applyTripInfo — the wizard/edit entry point', () => {
   it('clamps duration, defaults an empty name, and composes a list', () => {
     const res = applyTripInfo({

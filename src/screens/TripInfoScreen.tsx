@@ -37,7 +37,7 @@ import {
   MAX_LAUNDRY_INTERVAL,
   LAUNDRY_DEFAULT_INTERVAL,
   THOROUGHNESS_DEFAULT,
-  applyTripInfo,
+  saveTripInfo,
   getTripTypeIcon,
   tripOpts,
   type Thoroughness,
@@ -93,7 +93,8 @@ export default function TripInfoScreen({ route, navigation }: Props) {
   // Local draft. Seeded once from the trip in edit mode (legacy trips get
   // their missing laundry/thoroughness fields filled by tripOpts). In create
   // mode this is the only place the in-progress trip exists until Continue.
-  const [draft, setDraft] = useState<TripInfo>(() => {
+  // `opened` stays as it was, so Save writes only what the person changed.
+  const [opened] = useState<TripInfo>(() => {
     if (existingTrip) {
       const o = tripOpts(existingTrip);
       return {
@@ -107,6 +108,7 @@ export default function TripInfoScreen({ route, navigation }: Props) {
     }
     return DEFAULT_INFO;
   });
+  const [draft, setDraft] = useState<TripInfo>(opened);
 
   const set = useCallback(
     <K extends keyof TripInfo>(key: K, value: TripInfo[K]) =>
@@ -166,7 +168,7 @@ export default function TripInfoScreen({ route, navigation }: Props) {
   const handleSubmit = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     if (isEdit && tripId) {
-      updateTrip(tripId, (t) => ({ ...t, ...applyTripInfo(draft, t.items, gender, t.typeIds) }));
+      updateTrip(tripId, (t) => saveTripInfo(t, opened, draft, gender));
       navigation.goBack();
     } else {
       const id = createTrip(draft);
@@ -174,7 +176,7 @@ export default function TripInfoScreen({ route, navigation }: Props) {
       // stack behind the list the user is now working in.
       navigation.replace('TripDetail', { tripId: id });
     }
-  }, [isEdit, tripId, draft, gender, updateTrip, createTrip, navigation]);
+  }, [isEdit, tripId, opened, draft, gender, updateTrip, createTrip, navigation]);
 
   const selectedBlurbKey = useMemo(
     () =>
