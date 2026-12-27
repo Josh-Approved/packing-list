@@ -368,6 +368,8 @@ describe('a saved row that cannot be read', () => {
 
 describe('saved records that are not usable', () => {
   test('bad items in a trip are repaired or left out, and the good ones stay', async () => {
+    // A saved date ahead of the clock stands: the clock may be what is wrong.
+    const problems = (x: Trip) => tripProblems(x).filter((p) => !p.endsWith('in the far future'));
     const t = trip('Greece');
     const at = Date.now();
     const base = item('Rope');
@@ -391,12 +393,12 @@ describe('saved records that are not usable', () => {
 
     expect(names()).toEqual(['Camping', 'Greece']);
     expect(byName('Greece').items).toEqual(expect.arrayContaining(t.items));
-    expect(trips().flatMap(tripProblems)).toEqual([]);
+    expect(trips().flatMap(problems)).toEqual([]);
 
     // And the same again on the next launch.
     await load();
     expect(byName('Greece').items).toEqual(expect.arrayContaining(t.items));
-    expect(trips().flatMap(tripProblems)).toEqual([]);
+    expect(trips().flatMap(problems)).toEqual([]);
   });
 
   test('a bad packer is repaired or left out, and the good ones stay', async () => {

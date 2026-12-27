@@ -141,6 +141,9 @@ export class DropBoxTransport {
    *   our own deposits) with the time the peer published it (ms, never later
    *   than now) — for a replayed slot that is hours or days ago, which is
    *   exactly what the UI's "last heard from the other phone" should say.
+   *   `liveSentAt` is there only for a live message, which no relay stores: the
+   *   time on the peer's own clock just now (ms, as sent, so it may be later
+   *   than ours). It is the one outside reading of the time the app gets.
    * @param onConnect  fires when the transport goes from fully-offline to
    *   having at least one live relay (initial connect AND every reconnect after
    *   a full drop). The engine uses this to re-deposit its state and announce
@@ -157,7 +160,7 @@ export class DropBoxTransport {
    */
   constructor(
     private channel: string,
-    private onMessage: (ciphertext: string, at: number) => void,
+    private onMessage: (ciphertext: string, at: number, liveSentAt?: number) => void,
     private onConnect?: () => void,
     private onStatus?: (openRelays: number) => void,
     private onPublishResult?: (delivered: boolean, reason: string) => void,
@@ -271,7 +274,12 @@ export class DropBoxTransport {
     if (!tagged) return;
     this.seen.add(ev.id);
     if (this.seen.size > 500) this.seen = new Set();
-    this.onMessage(ev.content, Math.min(ev.created_at * 1000, Date.now()));
+    const sentAt = ev.created_at * 1000;
+    this.onMessage(
+      ev.content,
+      Math.min(sentAt, Date.now()),
+      ev.kind === LIVE_KIND ? sentAt : undefined
+    );
   }
 
   /** Live-only: forwarded to peers listening right now, kept nowhere. For

@@ -59,7 +59,7 @@ const tent = () => store().trips[0].items.find((it) => it.id === 'c-Tent')!;
 
 /** What each channel was sent, and which one is broken in every way it can be. */
 const sent = new Map<string, number>();
-const receive = new Map<string, (ct: string) => void>();
+const receive = new Map<string, (ct: string, at?: number, liveSentAt?: number) => void>();
 const reconnect = new Map<string, () => void>();
 let broken = '';
 let restore: () => void;
@@ -160,5 +160,27 @@ describe('dates from a phone whose clock runs fast', () => {
       expect(date).toBeGreaterThanOrEqual(NOW + MAX_SKEW_MS);
       expect(date).toBeLessThanOrEqual(Date.now() + MAX_SKEW_MS);
     }
+  });
+});
+
+describe('the time on the other phone', () => {
+  const secret = newSecret();
+  const state = () => seal(secret, JSON.stringify(trip('theirs', secret)));
+
+  test('is taken from a live message this trip\'s key opens, before what it holds', () => {
+    const steps: string[] = [];
+    useTripsStore.setState({
+      trips: [trip('Greece', secret)],
+      hydrated: true,
+      heardTime: (at) => steps.push(`time ${at}`),
+      mergeRemoteTrip: () => steps.push('merge'),
+    });
+    startSyncEngine();
+    const hear = receive.get(channelId(secret))!;
+    hear(state(), NOW, 5);
+    hear(seal(secret, JSON.stringify({ _sync: 'hello' })), NOW, 6);
+    hear(state(), NOW); // kept by a relay: no time
+    hear(seal(newSecret(), '{}'), NOW, 7); // someone else's
+    expect(steps).toEqual(['time 5', 'merge', 'time 6', 'merge']);
   });
 });

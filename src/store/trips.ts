@@ -32,6 +32,7 @@ import {
   healFutureStamps,
   isStandIn,
   latestStamp,
+  moveStamps,
   pruneTombstones,
   DEFAULT_PACKERS,
   LAUNDRY_DEFAULT_INTERVAL,
@@ -50,8 +51,17 @@ import {
   initClock,
   observe as observeClock,
   peek as clockPeek,
+  lowerClockTo,
   MAX_SKEW_MS,
 } from '../sync/clock';
+import {
+  holdAtStart,
+  LAST_REAL_DATE,
+  lowered,
+  readHold,
+  settleHold,
+  type ClockHold,
+} from '../sync/clockHold';
 import { getSyncMeta, setSyncMeta } from '../storage/kv';
 import { useSettingsStore } from './settings';
 import { loadAllTrips, saveTrip, deleteTripFromDb } from './db';
@@ -133,6 +143,22 @@ function migrateLoadedTrip(raw: unknown): unknown {
   return changed ? { ...t, items } : raw;
 }
 
+/** Set while this phone's own dates run ahead of its clock and it isn't known
+ *  yet which of the two is wrong (sync/clockHold.ts). */
+let hold: ClockHold | null = null;
+
+function setHold(next: ClockHold | null): void {
+  const changed = next?.cap !== hold?.cap || next?.mark !== hold?.mark;
+  hold = next;
+  if (changed) setSyncMeta('clockHold', next ? JSON.stringify(next) : '').catch(() => {});
+}
+
+/** A trip as it goes out to the partner. */
+export function tripToSend(trip: Trip): Trip {
+  const h = hold;
+  return h ? moveStamps(trip, (stamp) => lowered(stamp, h)) : trip;
+}
+
 /** One saved trip, checked and tidied. Null when it can't be read. */
 function readSavedTrip(raw: unknown, now: number): Trip | null {
   const trip = usableTrip(migrateLoadedTrip(raw));
@@ -140,9 +166,10 @@ function readSavedTrip(raw: unknown, now: number): Trip | null {
   if (!trip.shareIdentity && (raw as Trip).shareIdentity !== undefined) {
     logWarn('share', 'a saved sharing key could not work: trip kept, sharing removed');
   }
-  // Clamp far-future stamps (skew poison) and prune old tombstones (an unpruned
-  // trip grows until public relays reject its published state).
-  return pruneTombstones(healFutureStamps(trip, now + MAX_SKEW_MS), now);
+  // Prune old tombstones (an unpruned trip grows until public relays reject its
+  // published state). Dates ahead of the clock are left as they are, because the
+  // clock may be the one that is wrong (sync/clockHold.ts).
+  return pruneTombstones(healFutureStamps(trip, LAST_REAL_DATE), now);
 }
 
 /** Has a content field (anything except `packed`, which rides its own clock)
@@ -301,6 +328,10 @@ interface TripsState {
   /** Merge an incoming remote copy, matched by shared secret (NOT id — devices
    *  have independent local ids). Conflict-free per merge.ts. */
   mergeRemoteTrip: (remote: Trip) => void;
+  /** A live message from a partner was sent at this time, by their clock. Shows
+   *  whether our own is right when our dates run ahead of it, and lowers them if
+   *  so (sync/clockHold.ts). Call before merging what the message holds. */
+  heardTime: (sentAt: number) => void;
   /** Durably write all current state, AWAITED. Per-trip saves are otherwise
    *  fire-and-forget, so a change made right before the app is backgrounded can
    *  be lost if the OS suspends/kills the app before the write lands. */
@@ -325,8 +356,9 @@ export const useTripsStore = create<TripsState>()((set, get) => ({
       setSyncMeta('clock', String(v)).catch(() => {});
     };
     try {
-      const [persistedClock, saved] = await Promise.all([
+      const [persistedClock, keptHold, saved] = await Promise.all([
         getSyncMeta('clock').catch(() => null), // the trips carry stamps of their own
+        getSyncMeta('clockHold').catch(() => null),
         loadAllTrips(),
       ]);
       // Hygiene before anything reads the data, one trip at a time.
@@ -339,7 +371,11 @@ export const useTripsStore = create<TripsState>()((set, get) => ({
       // mark and anything already on disk.
       let maxTs = persistedClock ? Number(persistedClock) || 0 : 0;
       for (const t of healed) maxTs = Math.max(maxTs, latestStamp(t));
-      initClock(maxTs, persistClock);
+      maxTs = Math.min(maxTs, LAST_REAL_DATE);
+      hold = readHold(keptHold);
+      setHold(holdAtStart(maxTs, phys, hold));
+      // Above all of it, so that the next edit is dated after what it changes.
+      initClock(maxTs, persistClock, Infinity);
 
       if (QA_MODE && healed.length === 0) {
         set({ trips: qaTrips(), hydrated: true });
@@ -352,6 +388,7 @@ export const useTripsStore = create<TripsState>()((set, get) => ({
         shared: trips.filter((t) => !!t.shareIdentity).length,
         healed: hygieneChanged.length,
         repaired: changed.length,
+        datesAhead: hold !== null,
       });
       set({ trips, hydrated: true });
       // Persist any trip whose data hygiene or id-repair changed on load.
@@ -521,6 +558,22 @@ export const useTripsStore = create<TripsState>()((set, get) => ({
       trips: s.trips.map((t) => (t.id === local.id ? merged : t)),
     }));
     persist(merged);
+  },
+
+  heardTime: (sentAt) => {
+    const h = hold;
+    if (!h) return;
+    const answer = settleHold(clockPeek(), Date.now(), sentAt);
+    // Either way it is settled until the next start, which looks again.
+    setHold(null);
+    if (answer === 'stand') return;
+    const old = get().trips;
+    const trips = old.map((t) => moveStamps(t, (stamp) => lowered(stamp, h)));
+    lowerClockTo(lowered(clockPeek(), h));
+    set({ trips });
+    trips.forEach((t, i) => {
+      if (t !== old[i]) persist(t);
+    });
   },
 
   flushPending: async () => {

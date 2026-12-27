@@ -44,7 +44,7 @@
  * NOT DEVICE-VERIFIED end-to-end (see transport.ts / crypto.ts headers).
  */
 
-import { useTripsStore } from '../store/trips';
+import { tripToSend, useTripsStore } from '../store/trips';
 import { errorKind } from '../store/safety';
 import type { Trip } from '../data/trip';
 import { authorSeed, channelId, seal, open } from './crypto';
@@ -83,7 +83,7 @@ export interface EngineTransport {
 
 type TransportFactory = (
   channel: string,
-  onMessage: (ciphertext: string, at?: number) => void,
+  onMessage: (ciphertext: string, at?: number, liveSentAt?: number) => void,
   onReconnect: () => void,
   onStatus: (openRelays: number) => void,
   onPublishResult?: (delivered: boolean, reason: string) => void,
@@ -155,7 +155,8 @@ function ensureChannel(secret: string, deviceSalt: string): Channel {
   if (ch) return ch;
   const transport = makeTransport(
     channelId(secret),
-    (ct, at) => contained('reading a message', () => receive(secret, ct, at)),
+    (ct, at, liveSentAt) =>
+      contained('reading a message', () => receive(secret, ct, at, liveSentAt)),
     () => onReconnect(secret),
     (openRelays) => {
       logEvent('sync', openRelays > 0 ? 'connected' : 'offline', {
@@ -187,8 +188,9 @@ function ensureChannel(secret: string, deviceSalt: string): Channel {
 /** Handle one decrypted peer message: a hello (→ re-publish our state) or a
  *  state copy (→ merge it). `at` is when the peer published it — for a slot
  *  replayed from the drop box that can be days ago, and that is what "last
- *  heard from the other phone" must say. */
-function receive(secret: string, ct: string, at?: number): void {
+ *  heard from the other phone" must say. `liveSentAt` is the time on the peer's
+ *  clock, for a message sent just now (see clockHold.ts). */
+function receive(secret: string, ct: string, at?: number, liveSentAt?: number): void {
   const heardAt = at ?? Date.now();
   const json = open(secret, ct);
   if (!json) {
@@ -198,6 +200,8 @@ function receive(secret: string, ct: string, at?: number): void {
     logWarn('sync', 'could not decrypt a message', { ch: chTag(secret) });
     return;
   }
+  // Only now that the key has opened it is it known to be the partner's.
+  if (liveSentAt !== undefined) useTripsStore.getState().heardTime(liveSentAt);
   let obj: unknown;
   try {
     obj = JSON.parse(json);
@@ -278,12 +282,12 @@ function forcePublish(secret: string): void {
     clearTimeout(ch.timer);
     ch.timer = null;
   }
-  sendState(ch, secret, JSON.stringify(trip));
+  sendState(ch, secret, JSON.stringify(tripToSend(trip)));
 }
 
 function publish(secret: string, trip: Trip): void {
   const ch = ensureChannel(secret, trip.id);
-  const payload = JSON.stringify(trip);
+  const payload = JSON.stringify(tripToSend(trip));
   if (payload === ch.lastSent) return; // nothing changed since last send
   if (ch.timer) clearTimeout(ch.timer);
   ch.timer = setTimeout(() => contained('sending a trip', () => sendState(ch, secret, payload)), 700);
