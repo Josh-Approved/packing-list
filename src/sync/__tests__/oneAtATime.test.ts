@@ -20,7 +20,7 @@ jest.mock('../../storage/kv', () => ({
 import { useTripsStore } from '../../store/trips';
 import { saveTrip } from '../../store/db';
 import { clear as clearLog, serializeCurrent } from '../../feedback/log';
-import { channelId, newSecret, seal } from '../crypto';
+import { channelId, newSecret, open, seal } from '../crypto';
 import { MAX_SKEW_MS, _resetForTest as resetClock } from '../clock';
 import { __setTransportFactory, flushSyncEngine, startSyncEngine, stopSyncEngine } from '../index';
 import type { Trip, TripItem } from '../../data/trip';
@@ -59,8 +59,10 @@ const tent = () => store().trips[0].items.find((it) => it.id === 'c-Tent')!;
 
 /** What each channel was sent, and which one is broken in every way it can be. */
 const sent = new Map<string, number>();
-const receive = new Map<string, (ct: string, at?: number, liveSentAt?: number) => void>();
+const receive = new Map<string, (ct: string) => void>();
 const reconnect = new Map<string, () => void>();
+/** Everything sent live, still sealed. */
+const live: string[] = [];
 let broken = '';
 let restore: () => void;
 
@@ -71,6 +73,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.spyOn(console, 'warn').mockImplementation(() => {});
   for (const m of [sent, receive, reconnect]) m.clear();
+  live.length = 0;
   broken = '';
   restore = __setTransportFactory((channel, onMessage, onReconnect) => {
     const work = () => {
@@ -79,7 +82,7 @@ beforeEach(() => {
     };
     receive.set(channel, onMessage);
     reconnect.set(channel, onReconnect);
-    return { start() {}, publish: work, publishStored: work, close: work };
+    return { start() {}, publish: (ct: string) => (live.push(ct), work()), publishStored: work, close: work };
   });
 });
 afterEach(() => {
@@ -165,22 +168,42 @@ describe('dates from a phone whose clock runs fast', () => {
 
 describe('the time on the other phone', () => {
   const secret = newSecret();
-  const state = () => seal(secret, JSON.stringify(trip('theirs', secret)));
-
-  test('is taken from a live message this trip\'s key opens, before what it holds', () => {
-    const steps: string[] = [];
+  const read = () => live.map((ct) => JSON.parse(open(secret, ct)!));
+  const hear = (o: object, key = secret) => receive.get(channelId(secret))!(seal(key, JSON.stringify(o)));
+  const heard: number[] = [];
+  beforeEach(() => {
+    heard.length = 0;
     useTripsStore.setState({
       trips: [trip('Greece', secret)],
       hydrated: true,
-      heardTime: (at) => steps.push(`time ${at}`),
-      mergeRemoteTrip: () => steps.push('merge'),
+      heardTime: (at) => heard.push(at),
     });
     startSyncEngine();
-    const hear = receive.get(channelId(secret))!;
-    hear(state(), NOW, 5);
-    hear(seal(secret, JSON.stringify({ _sync: 'hello' })), NOW, 6);
-    hear(state(), NOW); // kept by a relay: no time
-    hear(seal(newSecret(), '{}'), NOW, 7); // someone else's
-    expect(steps).toEqual(['time 5', 'merge', 'time 6', 'merge']);
+  });
+
+  test('is given to a phone that asks', () => {
+    hear({ _sync: 'hello', ask: 'q' });
+    const answer = read().find((m) => m._sync === 'time');
+    expect(answer.ask).toBe('q');
+    expect(Math.abs(answer.at - Date.now())).toBeLessThan(1000);
+  });
+
+  test.each([[undefined], [''], [7], ['q'.repeat(65)]])('but not to one that asks %p', (ask) => {
+    hear({ _sync: 'hello', ask });
+    expect(read().filter((m) => m._sync === 'time')).toEqual([]);
+    expect(read().length).toBeGreaterThan(0); // it still gets the trip
+  });
+
+  test('counts once, and only as the answer to the last question asked', () => {
+    hear({ _sync: 'time', ask: '', at: 1 });
+    reconnect.get(channelId(secret))!();
+    const { ask } = read().find((m) => m._sync === 'hello');
+    hear({ _sync: 'time', ask: 'an older question', at: 2 });
+    hear({ _sync: 'time', at: 3 });
+    hear({ _sync: 'time', ask, at: 4 }, newSecret());
+    expect(heard).toEqual([]);
+    hear({ _sync: 'time', ask, at: 5 });
+    hear({ _sync: 'time', ask, at: 6 });
+    expect(heard).toEqual([5]);
   });
 });

@@ -44,10 +44,10 @@
  * NOT DEVICE-VERIFIED end-to-end (see transport.ts / crypto.ts headers).
  */
 
-import { tripToSend, useTripsStore } from '../store/trips';
+import { needsTime, tripToSend, useTripsStore } from '../store/trips';
 import { errorKind } from '../store/safety';
 import type { Trip } from '../data/trip';
-import { authorSeed, channelId, seal, open } from './crypto';
+import { authorSeed, channelId, newSecret, seal, open } from './crypto';
 import { logEvent, logWarn } from '../feedback/log';
 import { canSyncWith } from './share';
 import { DropBoxTransport } from './transport';
@@ -62,8 +62,14 @@ import {
 
 /** A control message asking peers to re-publish their current state. Encrypted
  *  like everything else; distinguished from a state message by `_sync` (a state
- *  message is a bare Trip, which has `shareIdentity` and no `_sync`). */
-const HELLO = JSON.stringify({ _sync: 'hello' });
+ *  message is a bare Trip, which has `shareIdentity` and no `_sync`).
+ *
+ *  It also asks the time. The peer answers `{ _sync: 'time', ask, at }`, with
+ *  `ask` repeated so that an old answer sent again counts for nothing. Versions
+ *  up to 1.0.15 ignore the question, and the answer. */
+const hello = (ask: string) => JSON.stringify({ _sync: 'hello', ask });
+/** The longest question answered. Ours are 44 characters. */
+const MAX_ASK_CHARS = 64;
 /** Don't re-announce more than this often per channel (relays may report
  *  several sockets opening near-simultaneously). */
 const HELLO_DEBOUNCE_MS = 3000;
@@ -83,7 +89,7 @@ export interface EngineTransport {
 
 type TransportFactory = (
   channel: string,
-  onMessage: (ciphertext: string, at?: number, liveSentAt?: number) => void,
+  onMessage: (ciphertext: string, at?: number) => void,
   onReconnect: () => void,
   onStatus: (openRelays: number) => void,
   onPublishResult?: (delivered: boolean, reason: string) => void,
@@ -115,6 +121,8 @@ interface Channel {
   lastSent: string;
   timer: ReturnType<typeof setTimeout> | null;
   lastHelloAt: number;
+  /** The question in our last hello, until it is answered. */
+  asked: string;
 }
 
 const channels = new Map<string, Channel>();
@@ -155,8 +163,7 @@ function ensureChannel(secret: string, deviceSalt: string): Channel {
   if (ch) return ch;
   const transport = makeTransport(
     channelId(secret),
-    (ct, at, liveSentAt) =>
-      contained('reading a message', () => receive(secret, ct, at, liveSentAt)),
+    (ct, at) => contained('reading a message', () => receive(secret, ct, at)),
     () => onReconnect(secret),
     (openRelays) => {
       logEvent('sync', openRelays > 0 ? 'connected' : 'offline', {
@@ -179,7 +186,7 @@ function ensureChannel(secret: string, deviceSalt: string): Channel {
     },
     authorSeed(secret, deviceSalt)
   );
-  ch = { transport, lastSent: '', timer: null, lastHelloAt: 0 };
+  ch = { transport, lastSent: '', timer: null, lastHelloAt: 0, asked: '' };
   channels.set(secret, ch);
   transport.start();
   return ch;
@@ -188,9 +195,8 @@ function ensureChannel(secret: string, deviceSalt: string): Channel {
 /** Handle one decrypted peer message: a hello (→ re-publish our state) or a
  *  state copy (→ merge it). `at` is when the peer published it — for a slot
  *  replayed from the drop box that can be days ago, and that is what "last
- *  heard from the other phone" must say. `liveSentAt` is the time on the peer's
- *  clock, for a message sent just now (see clockHold.ts). */
-function receive(secret: string, ct: string, at?: number, liveSentAt?: number): void {
+ *  heard from the other phone" must say. */
+function receive(secret: string, ct: string, at?: number): void {
   const heardAt = at ?? Date.now();
   const json = open(secret, ct);
   if (!json) {
@@ -200,8 +206,6 @@ function receive(secret: string, ct: string, at?: number, liveSentAt?: number): 
     logWarn('sync', 'could not decrypt a message', { ch: chTag(secret) });
     return;
   }
-  // Only now that the key has opened it is it known to be the partner's.
-  if (liveSentAt !== undefined) useTripsStore.getState().heardTime(liveSentAt);
   let obj: unknown;
   try {
     obj = JSON.parse(json);
@@ -212,7 +216,18 @@ function receive(secret: string, ct: string, at?: number, liveSentAt?: number): 
     const sync = (obj as { _sync?: string })._sync;
     if (sync === 'hello') {
       // A newcomer: re-publish our state so they converge.
+      answerTime(secret, (obj as { ask?: unknown }).ask);
       forcePublish(secret);
+      if (needsTime()) sendHello(secret);
+      return;
+    }
+    if (sync === 'time') {
+      const { ask, at: theirTime } = obj as { ask?: unknown; at?: unknown };
+      const ch = channels.get(secret);
+      if (!ch || !ch.asked || ask !== ch.asked) return;
+      ch.asked = '';
+      if (typeof theirTime === 'number' && Number.isFinite(theirTime))
+        useTripsStore.getState().heardTime(theirTime);
       return;
     }
   }
@@ -250,7 +265,15 @@ function sendHello(secret: string): void {
   const t = Date.now();
   if (t - ch.lastHelloAt < HELLO_DEBOUNCE_MS) return;
   ch.lastHelloAt = t;
-  ch.transport.publish(seal(secret, HELLO));
+  ch.asked = newSecret();
+  ch.transport.publish(seal(secret, hello(ch.asked)));
+}
+
+/** Tell a peer that asked what time it is here. */
+function answerTime(secret: string, ask: unknown): void {
+  if (typeof ask !== 'string' || ask === '' || ask.length > MAX_ASK_CHARS) return;
+  const answer = JSON.stringify({ _sync: 'time', ask, at: Date.now() });
+  channels.get(secret)?.transport.publish(seal(secret, answer));
 }
 
 /** Send one copy of our full state both ways: live, for a partner on 1.0.14 or

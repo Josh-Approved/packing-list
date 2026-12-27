@@ -407,7 +407,7 @@ describe('DropBoxTransport replaceable deposits (kind 30078)', () => {
         sig: '',
       },
     ]);
-    expect(onMessage).toHaveBeenCalledWith('theirs', at * 1000, undefined);
+    expect(onMessage).toHaveBeenCalledWith('theirs', at * 1000);
     tr.close();
   });
 
@@ -427,7 +427,7 @@ describe('DropBoxTransport replaceable deposits (kind 30078)', () => {
         sig: '',
       },
     ]);
-    expect(onMessage).toHaveBeenCalledWith('hello-ct', expect.any(Number), expect.any(Number));
+    expect(onMessage).toHaveBeenCalledWith('hello-ct', expect.any(Number));
     tr.close();
   });
 });

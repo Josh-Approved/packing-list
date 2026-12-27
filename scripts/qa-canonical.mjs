@@ -4003,8 +4003,38 @@ const rulePrivacyFacts = () => {
   ];
 };
 
+// ---------- rule: updates/over-the-air-on ----------
+//
+// WHY. In December 2026 updates over the air were switched off in five apps after a
+// question Josh never answered. He wants them kept (2026-12-27): they put a fix on
+// people's phones without waiting for a store, and a build that ships with them off
+// can only get them back through another store release.
+/** What stops this app from receiving an update over the air → string[]. Pure. */
+const overTheAirGaps = ({ expo, eas, deps }) => {
+  const u = expo?.updates ?? {}, rv = expo?.runtimeVersion;
+  return [
+    !('expo-updates' in deps) && 'package.json has no expo-updates',
+    !u.url && 'app.json has no updates.url',
+    u.enabled === false && 'app.json switches updates off (updates.enabled: false)',
+    u.checkAutomatically === 'NEVER' && 'app.json never checks (updates.checkAutomatically: NEVER)',
+    !eas?.build?.production?.channel && 'eas.json gives the production build no channel',
+    // A fixed runtime version sends new code to old builds that may lack the native parts it needs.
+    !(rv && typeof rv === 'object' && ['appVersion', 'fingerprint'].includes(rv.policy)) && 'app.json needs runtimeVersion { policy: "appVersion" }, so an update reaches only the version it was made for',
+  ].filter(Boolean);
+};
+const ruleOverTheAirOn = () => {
+  const id = 'updates/over-the-air-on';
+  const expo = readJson(join(appDir, 'app.json'))?.expo, pkg = readJson(join(appDir, 'package.json'));
+  if (!expo || !pkg?.dependencies?.expo) return skip(id, 'Not an Expo app');
+  const gaps = overTheAirGaps({ expo, eas: readJson(join(appDir, 'eas.json')), deps: pkg.dependencies });
+  if (!gaps.length) return pass(id, 'The app can receive updates over the air');
+  // An app that never had them set up and is not in a store yet is told, not stopped.
+  return (expo.updates ? fail : warn)(id, 'The app cannot receive updates over the air. Only Josh can decide that', gaps);
+};
+
 const CANONICAL_RULES = [
   rulePrivacyFacts,
+  ruleOverTheAirOn,
   ruleNightlyQaModeNotLeaked,
   ruleLicense,
   rulePrivacy,
@@ -4113,6 +4143,14 @@ function runSelfTest() {
   let failed = 0;
   const assert = (cond, msg) => { if (!cond) { failed++; console.error(`  ✗ ${msg}`); } else console.log(`  ✓ ${msg}`); };
 
+  // updates/over-the-air-on (2026-12)
+  {
+    const good = { expo: { updates: { url: 'https://u.expo.dev/x' }, runtimeVersion: { policy: 'appVersion' } }, eas: { build: { production: { channel: 'production' } } }, deps: { 'expo-updates': '1' } };
+    assert(overTheAirGaps(good).length === 0, 'over-the-air-on: a wired app passes');
+    assert(overTheAirGaps({ ...good, expo: { ...good.expo, updates: { ...good.expo.updates, enabled: false } } }).length === 1, 'over-the-air-on: switched off is flagged');
+    assert(overTheAirGaps({ ...good, expo: { ...good.expo, runtimeVersion: '1.0.0' } }).length === 1, 'over-the-air-on: a fixed runtime version is flagged');
+    assert(overTheAirGaps({ ...good, eas: {} }).length === 1, 'over-the-air-on: no channel is flagged');
+  }
   // privacy/facts-disclosed + privacy/promises-kept (2026-12)
   {
     const all = PRIVACY_FACTS.map((f) => f.key);

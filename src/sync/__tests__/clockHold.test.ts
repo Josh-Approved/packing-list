@@ -3,8 +3,8 @@
  *
  * Two phones, each with its own real store, real clock and a small disk, so that
  * closing and opening the app is the real start-up. What one sends the other is
- * what the engine would send (tripToSend); a live message also carries the
- * sender's time (heardTime), and one kept by a relay does not.
+ * what the engine would send (tripToSend); two phones that are both open also
+ * tell each other the time (heardTime).
  */
 
 jest.mock('../transport', () => ({ DropBoxTransport: class {}, RELAYS: [] }));
@@ -129,11 +129,11 @@ class Phone {
   send(): Trip {
     return JSON.parse(JSON.stringify(this.mods.trips.tripToSend(this.trip)));
   }
-  /** Something a relay kept: it says nothing about the time now. */
+  /** Something a relay kept: nobody is there to ask the time. */
   receiveKept(copy: Trip) {
     this.as(() => this.store.mergeRemoteTrip(copy));
   }
-  /** Both apps are open: the message carries the sender's time. */
+  /** Both apps are open, so the time was asked and answered. */
   hearLive(from: Phone) {
     const copy = from.send();
     this.as(() => {
@@ -368,7 +368,7 @@ describe('the rules', () => {
     expect(holdAtStart(T0 + MAX_SKEW_MS, T0, null)).toBeNull();
     expect(holdAtStart(T0 + MAX_SKEW_MS + 1, T0, null)).toEqual({ cap: T0 + MAX_SKEW_MS, mark: T0 + MAX_SKEW_MS + 1 });
   });
-  test('only a sender whose time is close to ours can have them lowered', () => {
+  test('only a phone whose time is close to ours can have them lowered', () => {
     const newest = T0 + 3 * DAY;
     expect(settleHold(newest, T0, T0 + 12 * HOUR)).toBe('lower');
     expect(settleHold(newest, T0, T0 - 12 * HOUR)).toBe('lower');

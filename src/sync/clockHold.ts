@@ -11,13 +11,14 @@
  *    a partner's older copy win.
  *
  * From the inside the two look the same, so nothing saved is changed at start.
- * The dates stand (a HOLD) until something from outside settles it: a live
- * message from the partner's phone, which carries the time it was sent and which
- * no relay stores.
+ * The dates stand (a HOLD) until something from outside settles it: the time on
+ * the partner's phone, which it gives when asked (sync/index.ts). The question
+ * holds a one-time word that the answer repeats, and both are sealed with the
+ * trip's key, so neither a stranger nor an old answer can settle it.
  *
- *  - Sent at about our time: our clock is right. The dates are lowered, once,
- *    to one day past the time they were first noticed.
- *  - Sent at some other time: our clock may be the wrong one. They stand.
+ *  - About our time: our clock is right. The dates are lowered, once, to one day
+ *    past the time they were first noticed.
+ *  - Some other time: our clock may be the wrong one. They stand.
  *
  * Meanwhile copies go out with the lowered dates, so a phone whose clock had
  * been ahead doesn't keep beating its partner. Lowered dates can't harm the
@@ -53,11 +54,11 @@ export function holdAtStart(newest: number, phys: number, kept: ClockHold | null
   return kept ?? { cap: phys + MAX_SKEW_MS, mark: newest };
 }
 
-/** What a live message sent at `sentAt` says about a hold. */
-export function settleHold(newest: number, phys: number, sentAt: number): 'lower' | 'stand' {
+/** What the time on the partner's phone says about a hold. */
+export function settleHold(newest: number, phys: number, theirTime: number): 'lower' | 'stand' {
   // The clock may have been put right since the hold began.
   if (!tooNew(newest, phys)) return 'stand';
-  return Math.abs(sentAt - phys) <= AGREES_WITHIN_MS ? 'lower' : 'stand';
+  return Math.abs(theirTime - phys) <= AGREES_WITHIN_MS ? 'lower' : 'stand';
 }
 
 /** `date` as it is once lowered. Never changes which of two dates is newer,
