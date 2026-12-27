@@ -34,7 +34,7 @@ We never see your trips. When you share a trip, changes pass between your phones
 Three things to know:
 
 - **Keep files exported from version 1.0.15 or earlier private.** Whoever has one can also open the shared trips in it and change them, even after you update the app. [PRIVACY.md](PRIVACY.md#files-you-export) says what you can do.
-- **Version 1.0.15 and earlier check for updates each time they start.** That goes to Expo, which makes the update tool, with a random ID for your copy of the app and, if the last start failed, part of the error message. Later versions don't contact Expo.
+- **The app checks for updates each time it starts.** That goes to Expo, which makes the update tool, with a random ID for your copy of the app and, if the last start failed, part of the error message. It lets us send a fix without waiting for the store.
 - **On Android, scanning a share code uses Google's scanner.** The picture stays on your phone, but the scanner tells Google your phone model, a random ID and how well it's working.
 
 [PRIVACY.md](PRIVACY.md) has the rest, including the other companies involved.

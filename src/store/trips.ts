@@ -32,6 +32,7 @@ import {
   healFutureStamps,
   isStandIn,
   latestStamp,
+  moveStamps,
   pruneTombstones,
   DEFAULT_PACKERS,
   LAUNDRY_DEFAULT_INTERVAL,
@@ -40,6 +41,13 @@ import {
   type TripItem,
   type TripInfo,
 } from '../data/trip';
+import {
+  readDeletions,
+  rememberDropped,
+  withRemembered,
+  writeDeletions,
+  type Deletions,
+} from '../data/deletions';
 import { makeId } from '../lib/id';
 import { mergeImported } from '../lib/transfer';
 import { canSyncWith, isValidShareSecret, makeShareIdentity } from '../sync/share';
@@ -50,8 +58,17 @@ import {
   initClock,
   observe as observeClock,
   peek as clockPeek,
+  lowerClockTo,
   MAX_SKEW_MS,
 } from '../sync/clock';
+import {
+  holdAtStart,
+  LAST_REAL_DATE,
+  lowered,
+  readHold,
+  settleHold,
+  type ClockHold,
+} from '../sync/clockHold';
 import { getSyncMeta, setSyncMeta } from '../storage/kv';
 import { useSettingsStore } from './settings';
 import { loadAllTrips, saveTrip, deleteTripFromDb } from './db';
@@ -133,6 +150,46 @@ function migrateLoadedTrip(raw: unknown): unknown {
   return changed ? { ...t, items } : raw;
 }
 
+/** Set while this phone's own dates run ahead of its clock and it isn't known
+ *  yet which of the two is wrong (sync/clockHold.ts). */
+let hold: ClockHold | null = null;
+
+function setHold(next: ClockHold | null): void {
+  const changed = next?.cap !== hold?.cap || next?.mark !== hold?.mark;
+  hold = next;
+  if (changed) setSyncMeta('clockHold', next ? JSON.stringify(next) : '').catch(() => {});
+}
+
+/** A trip as it goes out to the partner. */
+export function tripToSend(trip: Trip): Trip {
+  const h = hold;
+  return h ? moveStamps(trip, (stamp) => lowered(stamp, h)) : trip;
+}
+
+/** Whether the time on a partner's phone is needed to settle that. */
+export function needsTime(): boolean {
+  return hold !== null;
+}
+
+/** What was deleted here and is no longer marked in the trip, by trip id. */
+let deletions = new Map<string, Deletions>();
+
+function saveDeletions(): void {
+  setSyncMeta('deletions', writeDeletions(deletions)).catch(() => {});
+}
+
+/** Drop a trip's old deletion markers, remembering what they said. */
+function pruneAndRemember(trip: Trip, now: number): Trip {
+  const pruned = pruneTombstones(trip, now);
+  const known = deletions.get(trip.id) ?? {};
+  const next = rememberDropped(known, trip, pruned);
+  if (next !== known) {
+    deletions.set(trip.id, next);
+    saveDeletions();
+  }
+  return pruned;
+}
+
 /** One saved trip, checked and tidied. Null when it can't be read. */
 function readSavedTrip(raw: unknown, now: number): Trip | null {
   const trip = usableTrip(migrateLoadedTrip(raw));
@@ -140,9 +197,10 @@ function readSavedTrip(raw: unknown, now: number): Trip | null {
   if (!trip.shareIdentity && (raw as Trip).shareIdentity !== undefined) {
     logWarn('share', 'a saved sharing key could not work: trip kept, sharing removed');
   }
-  // Clamp far-future stamps (skew poison) and prune old tombstones (an unpruned
-  // trip grows until public relays reject its published state).
-  return pruneTombstones(healFutureStamps(trip, now + MAX_SKEW_MS), now);
+  // Prune old tombstones (an unpruned trip grows until public relays reject its
+  // published state). Dates ahead of the clock are left as they are, because the
+  // clock may be the one that is wrong (sync/clockHold.ts).
+  return pruneAndRemember(healFutureStamps(trip, LAST_REAL_DATE), now);
 }
 
 /** Has a content field (anything except `packed`, which rides its own clock)
@@ -255,7 +313,7 @@ function stampTripUpdate(old: Trip, base: Trip): Trip {
     nameUpdatedAt: nameChanged ? at : (base.nameUpdatedAt ?? old.nameUpdatedAt),
   };
   // Keep dead weight bounded wherever tombstones are minted.
-  return pruneTombstones(stamped, Date.now());
+  return pruneAndRemember(stamped, Date.now());
 }
 
 interface TripsState {
@@ -301,6 +359,10 @@ interface TripsState {
   /** Merge an incoming remote copy, matched by shared secret (NOT id — devices
    *  have independent local ids). Conflict-free per merge.ts. */
   mergeRemoteTrip: (remote: Trip) => void;
+  /** A partner's phone was asked the time and gave this answer just now. Shows
+   *  whether our clock is right when our dates run ahead of it, and lowers them
+   *  if so (sync/clockHold.ts). */
+  heardTime: (theirTime: number) => void;
   /** Durably write all current state, AWAITED. Per-trip saves are otherwise
    *  fire-and-forget, so a change made right before the app is backgrounded can
    *  be lost if the OS suspends/kills the app before the write lands. */
@@ -325,10 +387,13 @@ export const useTripsStore = create<TripsState>()((set, get) => ({
       setSyncMeta('clock', String(v)).catch(() => {});
     };
     try {
-      const [persistedClock, saved] = await Promise.all([
+      const [persistedClock, keptHold, keptDeletions, saved] = await Promise.all([
         getSyncMeta('clock').catch(() => null), // the trips carry stamps of their own
+        getSyncMeta('clockHold').catch(() => null),
+        getSyncMeta('deletions').catch(() => null),
         loadAllTrips(),
       ]);
+      deletions = readDeletions(keptDeletions);
       // Hygiene before anything reads the data, one trip at a time.
       const phys = Date.now();
       const { records: healed, changed: hygieneChanged } = readSaved('trips', saved, (raw) =>
@@ -339,7 +404,11 @@ export const useTripsStore = create<TripsState>()((set, get) => ({
       // mark and anything already on disk.
       let maxTs = persistedClock ? Number(persistedClock) || 0 : 0;
       for (const t of healed) maxTs = Math.max(maxTs, latestStamp(t));
-      initClock(maxTs, persistClock);
+      maxTs = Math.min(maxTs, LAST_REAL_DATE);
+      hold = readHold(keptHold);
+      setHold(holdAtStart(maxTs, phys, hold));
+      // Above all of it, so that the next edit is dated after what it changes.
+      initClock(maxTs, persistClock, Infinity);
 
       if (QA_MODE && healed.length === 0) {
         set({ trips: qaTrips(), hydrated: true });
@@ -352,6 +421,7 @@ export const useTripsStore = create<TripsState>()((set, get) => ({
         shared: trips.filter((t) => !!t.shareIdentity).length,
         healed: hygieneChanged.length,
         repaired: changed.length,
+        datesAhead: hold !== null,
       });
       set({ trips, hydrated: true });
       // Persist any trip whose data hygiene or id-repair changed on load.
@@ -443,6 +513,7 @@ export const useTripsStore = create<TripsState>()((set, get) => ({
     // Local hard-delete: deleting your copy of a shared trip doesn't delete the
     // partner's (matches grocery — no trip-level tombstone).
     set((s) => ({ trips: s.trips.filter((t) => t.id !== id) }));
+    if (deletions.delete(id)) saveDeletions();
     deleteTripFromDb(id).catch((err) =>
       console.warn('packing-list: failed to delete trip from disk', err)
     );
@@ -508,7 +579,9 @@ export const useTripsStore = create<TripsState>()((set, get) => ({
     // Advance our clock past every timestamp in the incoming copy so our NEXT
     // local edit out-clocks whatever the peer last did.
     observeClock(latestStamp(healed));
-    const merged = mergeTrip(local, healed);
+    // An old copy must not bring back what was deleted here, however long ago.
+    const known = deletions.get(local.id);
+    const merged = mergeTrip(known ? withRemembered(local, healed, known) : local, healed);
     // A repaired copy (dated 0, see usableItem) that lost to a healthy item of
     // the same name leaves nothing behind. Kept as a deletion, it would tie with
     // that same copy when a partner on 1.0.15 sends it as the one they kept, and
@@ -521,6 +594,28 @@ export const useTripsStore = create<TripsState>()((set, get) => ({
       trips: s.trips.map((t) => (t.id === local.id ? merged : t)),
     }));
     persist(merged);
+  },
+
+  heardTime: (theirTime) => {
+    const h = hold;
+    if (!h) return;
+    const answer = settleHold(clockPeek(), Date.now(), theirTime);
+    // Either way it is settled until the next start, which looks again.
+    setHold(null);
+    if (answer === 'stand') return;
+    const old = get().trips;
+    const trips = old.map((t) => moveStamps(t, (stamp) => lowered(stamp, h)));
+    lowerClockTo(lowered(clockPeek(), h));
+    set({ trips });
+    trips.forEach((t, i) => {
+      if (t !== old[i]) persist(t);
+    });
+    for (const [id, items] of deletions)
+      deletions.set(
+        id,
+        Object.fromEntries(Object.entries(items).map(([k, at]) => [k, lowered(at, h)]))
+      );
+    if (deletions.size > 0) saveDeletions();
   },
 
   flushPending: async () => {

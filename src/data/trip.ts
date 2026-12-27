@@ -368,46 +368,48 @@ export function pruneTombstones(trip: Trip, now: number): Trip {
 }
 
 /**
- * Clamp every merge-participating stamp to `cap` (wall time + the clock's max
- * skew). Heals data poisoned by a device with a fast wall clock minting
- * far-future stamps: those stamps otherwise beat every fresh edit until real
- * time catches up. Returns the same object when nothing changed.
+ * Pass every merge-participating stamp through `move`. Returns the same object
+ * when none of them moved.
  */
-export function healFutureStamps(trip: Trip, cap: number): Trip {
-  const clampTs = (t: number): number => (t > cap ? cap : t);
-  let changed =
-    trip.updatedAt > cap ||
-    (trip.nameUpdatedAt ?? 0) > cap ||
-    trip.createdAt > cap;
+export function moveStamps(trip: Trip, move: (stamp: number) => number): Trip {
+  const moves = (t: number | undefined): boolean => t != null && move(t) !== t;
+  const moved = (t: number | undefined): number | undefined => (t != null ? move(t) : undefined);
+  let changed = moves(trip.updatedAt) || moves(trip.nameUpdatedAt) || moves(trip.createdAt);
   const items = trip.items.map((it) => {
     if (
-      it.updatedAt <= cap &&
-      it.addedAt <= cap &&
-      (it.packedUpdatedAt ?? 0) <= cap &&
-      (it.packedAt ?? 0) <= cap &&
-      (it.deletedAt ?? 0) <= cap
+      ![it.updatedAt, it.addedAt, it.packedUpdatedAt, it.packedAt, it.deletedAt].some(moves)
     ) {
       return it;
     }
     changed = true;
     return {
       ...it,
-      updatedAt: clampTs(it.updatedAt),
-      addedAt: clampTs(it.addedAt),
-      packedUpdatedAt:
-        it.packedUpdatedAt != null ? clampTs(it.packedUpdatedAt) : undefined,
-      packedAt: it.packedAt != null ? clampTs(it.packedAt) : undefined,
-      deletedAt: it.deletedAt != null ? clampTs(it.deletedAt) : undefined,
+      updatedAt: move(it.updatedAt),
+      addedAt: move(it.addedAt),
+      packedUpdatedAt: moved(it.packedUpdatedAt),
+      packedAt: moved(it.packedAt),
+      deletedAt: moved(it.deletedAt),
     };
   });
   if (!changed) return trip;
   return {
     ...trip,
-    updatedAt: clampTs(trip.updatedAt),
-    nameUpdatedAt: clampTs(trip.nameUpdatedAt ?? trip.createdAt),
-    createdAt: clampTs(trip.createdAt),
+    updatedAt: move(trip.updatedAt),
+    nameUpdatedAt: move(trip.nameUpdatedAt ?? trip.createdAt),
+    createdAt: move(trip.createdAt),
     items,
   };
+}
+
+/**
+ * Clamp every merge-participating stamp to `cap`. For a copy that ARRIVES, `cap`
+ * is wall time + the clock's max skew: far-future stamps from a phone with a
+ * fast clock otherwise beat every fresh edit until real time catches up. This
+ * phone's OWN saved stamps are not clamped that way: see sync/clockHold.ts.
+ * Returns the same object when nothing changed.
+ */
+export function healFutureStamps(trip: Trip, cap: number): Trip {
+  return moveStamps(trip, (stamp) => Math.min(stamp, cap));
 }
 
 /** The newest stamp anywhere in a trip. The logical clock is moved past it, so
