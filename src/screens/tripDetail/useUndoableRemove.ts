@@ -48,10 +48,12 @@ export function useUndoableRemove(tripId: string) {
     if (!recentlyRemoved) return;
     const { item, index } = recentlyRemoved;
     Haptics.selectionAsync().catch(() => {});
-    updateTrip(tripId, (t) => ({
-      ...t,
-      items: [...t.items.slice(0, index), item, ...t.items.slice(index)],
-    }));
+    // Take the deletion marker out as the item goes back in. With both under one
+    // id, the next copy from a partner would let the marker win.
+    updateTrip(tripId, (t) => {
+      const rest = t.items.filter((it) => it.id !== item.id);
+      return { ...t, items: [...rest.slice(0, index), item, ...rest.slice(index)] };
+    });
     if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
     undoTimerRef.current = null;
     setRecentlyRemoved(null);
