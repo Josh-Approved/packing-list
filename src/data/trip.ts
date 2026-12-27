@@ -831,6 +831,9 @@ export function computeQuantity(
  *   "Euros" won't respawn "Local currency" when another type is toggled on.
  * - Existing source='custom' items are always preserved.
  * - Generated items no longer produced by any selected type are dropped.
+ * - A gendered item already on the list stays, whatever this phone's gender
+ *   preference says. The preference is per phone and a shared trip is not: it
+ *   decides what gets SUGGESTED, never what an existing list may keep.
  * - A REMOVED item is a tombstone in `existingItems` (the store soft-deletes so
  *   removals survive a cross-device merge), and it STAYS removed — custom or
  *   generated. A recompose is "the trip changed shape", never "undo my delete".
@@ -847,15 +850,21 @@ export function composeItems(
   // 1. Build the "generated" map from the currently selected types. Rules
   //    above the chosen thoroughness are skipped before they ever generate.
   const generated = new Map<string, TripItem>();
+  const onTheList = new Set(
+    existingItems
+      .filter((it) => it.source === 'generated' && !it.userModified)
+      .map((it) => it.name.toLowerCase())
+  );
   for (const typeId of typeIds) {
     const typeDef = TRIP_TYPES.find((t) => t.id === typeId);
     if (!typeDef) continue;
     for (const rule of typeDef.itemRules) {
       if (!ruleInScope(rule, opts.thoroughness)) continue;
-      // Gendered rules only generate when the account preference matches;
-      // 'unspecified' (and a dismissed prompt) gets none of them.
-      if (rule.gender && rule.gender !== opts.gender) continue;
       const key = rule.name.toLowerCase();
+      // Gendered rules only add an item when the account preference matches;
+      // 'unspecified' (and a dismissed prompt) gets none of them. An item the
+      // list already has is still in scope (see the header note).
+      if (rule.gender && rule.gender !== opts.gender && !onTheList.has(key)) continue;
       const qty = computeQuantity(rule, duration, opts);
       const existing = generated.get(key);
       if (existing) {
@@ -958,8 +967,9 @@ export function composeItems(
   return result;
 }
 
-/** The lowercased rule names a set of types actually produces under `opts` —
- *  i.e. exactly the keys composeItems() would generate for them. */
+/** The lowercased rule names a set of types covers under `opts`. Gendered rules
+ *  count whatever the preference: this is only asked about rows already on the
+ *  list, and composeItems() keeps those. */
 function producedKeys(typeIds: TripTypeId[], opts: CompositionOpts): Set<string> {
   const keys = new Set<string>();
   for (const typeId of typeIds) {
@@ -967,7 +977,6 @@ function producedKeys(typeIds: TripTypeId[], opts: CompositionOpts): Set<string>
     if (!typeDef) continue;
     for (const rule of typeDef.itemRules) {
       if (!ruleInScope(rule, opts.thoroughness)) continue;
-      if (rule.gender && rule.gender !== opts.gender) continue;
       keys.add(rule.name.toLowerCase());
     }
   }
